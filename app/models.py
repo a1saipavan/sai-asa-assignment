@@ -35,3 +35,21 @@ class ScanResult(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     owner = relationship("User", back_populates="scans")
+
+
+class ScanShare(Base):
+    """A time-limited public link for a single scan.
+
+    Only the SHA-256 digest of the bearer token is stored. The optional password
+    is stored as a salted PBKDF2 hash, never as plaintext.
+    """
+
+    __tablename__ = "scan_shares"
+
+    id = Column(Integer, primary_key=True, index=True)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    scan_id = Column(Integer, ForeignKey("scan_results.id"), nullable=False, index=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    password_hash = Column(String(255), nullable=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
