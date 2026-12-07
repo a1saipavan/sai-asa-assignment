@@ -105,6 +105,42 @@ curl --get "http://localhost:8000/share/<token>" \
 
 The specified public endpoint accepts the password in a query parameter. Use HTTPS outside local development and configure application/proxy access logs not to record query strings for this endpoint.
 
+## Container build and run
+
+Build the FastAPI image from the repository root:
+
+```bash
+docker build --pull -t vulntracker-api:local .
+```
+
+Run it with a fresh local signing key and a persistent named volume:
+
+```bash
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+docker volume create vulntracker-data
+docker run --rm --name vulntracker-api \
+  -p 8000:8000 \
+  -e SECRET_KEY="$SECRET_KEY" \
+  -e SHARE_BASE_URL="http://localhost:8000" \
+  -v vulntracker-data:/data \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  vulntracker-api:local
+```
+
+The image uses the pinned Python 3.11 slim Bookworm base, production-only requirements, UID/GID 10001, a read-only root filesystem at runtime, a health check, dropped Linux capabilities, and disabled Uvicorn access logging. The SQLite database is stored under `/data`; back up the named volume. The image does not contain signing keys, passwords, or local databases.
+
+For deployments beyond local development, use the Helm chart under `helm/vulntracker` and source the signing key from Azure Key Vault using AKS Workload Identity and External Secrets Operator. See [Helm deployment instructions](helm/vulntracker/README.md). Never put secret values in Helm values, Git, Docker build arguments, or ConfigMaps.
+
+## Security checks
+
+The `.github/workflows/security.yml` workflow runs:
+- **Bandit 1.9.4** for Python SAST
+- **pip-audit 2.10.1** for dependency/SCA advisories
+- **Trivy 0.77.0** for container image vulnerabilities/secrets and Helm/IaC misconfiguration
+
+The workflow writes raw JSON to `reports/`, uploads a 90-day artifact, and commits report updates on branch pushes. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
+
 **Notification Service (`notify/`)**
 
 ```bash
