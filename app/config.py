@@ -1,8 +1,15 @@
+import os
+
 DATABASE_URL = "sqlite:///./vulntracker.db"
 
 SECRET_KEY = "v3ry-s3cr3t-jwt-k3y-do-not-share"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+# Prototype share links use localhost by default. Set SHARE_BASE_URL to the
+# externally reachable HTTPS origin in an actual deployment. Do not derive
+# public links from the untrusted Host header.
+SHARE_BASE_URL = os.getenv("SHARE_BASE_URL", "http://localhost:8000").rstrip("/")
 
 # Database credentials (migrate to env vars before production deployment)
 DB_USER = "vulntracker_app"
