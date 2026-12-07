@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2518a-05c6-79a7-8d56-6e169724dae4",
-  "CreatedAt": "2026-12-07T17:25:29.670634561Z",
-  "ArtifactID": "sha256:0a97a58c7bfe6584a95b34f4a4d8023ea9ce9fa9199bebc574597635f8dbb09f",
+  "ReportID": "01a25196-6b7f-7816-94e4-f05a5bd322e5",
+  "CreatedAt": "2026-12-07T17:39:02.14353243Z",
+  "ArtifactID": "sha256:be5a629e366c4598f810f2080d7ddd2da1c3bf50494411ff6a672281d8802269",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "2acc300d0e1f3546b4f3e3769ac1135603828ccc",
-    "CommitMsg": "Support optional persistent storage in Helm deployment",
+    "Commit": "c19169ffb138d461eb8a2759039c74851b5525ef",
+    "CommitMsg": "Prevent unsafe multi-replica SQLite chart deployments",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
