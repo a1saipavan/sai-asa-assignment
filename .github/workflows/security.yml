@@ -38,20 +38,24 @@ jobs:
 
       - name: SAST - Bandit
         continue-on-error: true
-        run: |
-          bandit -r app -f json -o reports/sast.bandit.json
+        run: bandit -r app -f json -o reports/sast.bandit.json
 
-      - name: SCA - pip-audit
+      - name: Python SCA - pip-audit
         continue-on-error: true
+        run: pip-audit --requirement requirements.txt --format json --output reports/sca.pip-audit.json
+
+      - name: Node.js SCA - npm audit
+        continue-on-error: true
+        working-directory: notify
         run: |
-          pip-audit --requirement requirements.txt --format json --output reports/sca.pip-audit.json
+          npm ci
+          npm audit --json > ../reports/sca.npm-audit.json
 
       - name: Build API container
         run: docker build --pull -t vulntracker-api:ci .
 
-      - name: Install and verify Trivy image
-        run: |
-          docker pull aquasec/trivy:0.77.0
+      - name: Pull Trivy scanner
+        run: docker pull aquasec/trivy:0.77.0
 
       - name: Container image scan - Trivy
         continue-on-error: true
@@ -71,13 +75,11 @@ jobs:
           docker run --rm \
             -v "$PWD:/workspace" -w /workspace \
             aquasec/trivy:0.77.0 config \
-            --scanners misconfig \
             --format json \
             --output reports/iac.trivy.json \
             .
 
       - name: Gate high-risk findings
-        id: gate
         run: |
           python - <<'PY'
           import json
@@ -105,35 +107,35 @@ jobs:
           if high_sast:
               failures.append(f"Bandit reported {len(high_sast)} HIGH severity issue(s).")
 
-          sca = load("reports/sca.pip-audit.json")
-          sca_vulns = sum(
-              len(dep.get("vulns", []))
-              for dep in sca.get("dependencies", [])
-          )
-          if sca_vulns:
-              failures.append(
-                  f"pip-audit reported {sca_vulns} known dependency vulnerability(ies); "
-                  "pip-audit does not provide a consistent severity field in its JSON schema, "
-                  "so this gate conservatively blocks every identified CVE/advisory."
-              )
+          for sca_path in ("reports/sca.pip-audit.json", "reports/sca.npm-audit.json"):
+              report = load(sca_path)
+              if sca_path.endswith("pip-audit.json"):
+                  count = sum(len(dep.get("vulns", [])) for dep in report.get("dependencies", []))
+                  if count:
+                      failures.append(f"pip-audit reported {count} Python dependency advisory/advisories.")
+              else:
+                  counts = report.get("metadata", {}).get("vulnerabilities", {})
+                  high_critical = counts.get("high", 0) + counts.get("critical", 0)
+                  if high_critical:
+                      failures.append(f"npm audit reported {high_critical} HIGH/CRITICAL Node.js advisory/advisories.")
 
           container = load("reports/container.trivy.json")
-          image_high = []
-          for result in container.get("Results", []):
-              image_high.extend(
-                  vuln for vuln in (result.get("Vulnerabilities") or [])
-                  if vuln.get("Severity") in {"HIGH", "CRITICAL"}
-              )
+          image_high = [
+              vuln
+              for result in container.get("Results", [])
+              for vuln in (result.get("Vulnerabilities") or [])
+              if vuln.get("Severity") in {"HIGH", "CRITICAL"}
+          ]
           if image_high:
-              failures.append(f"Trivy found {len(image_high)} HIGH/CRITICAL image vulnerability(ies).")
+              failures.append(f"Trivy found {len(image_high)} HIGH/CRITICAL image vulnerability records.")
 
           iac = load("reports/iac.trivy.json")
-          iac_high = []
-          for result in iac.get("Results", []):
-              iac_high.extend(
-                  item for item in (result.get("Misconfigurations") or [])
-                  if item.get("Severity") in {"HIGH", "CRITICAL"}
-              )
+          iac_high = [
+              item
+              for result in iac.get("Results", [])
+              for item in (result.get("Misconfigurations") or [])
+              if item.get("Severity") in {"HIGH", "CRITICAL"}
+          ]
           if iac_high:
               failures.append(f"Trivy found {len(iac_high)} HIGH/CRITICAL IaC misconfiguration(s).")
 
@@ -143,7 +145,7 @@ jobs:
                   print(f"- {failure}")
               sys.exit(1)
 
-          print("No HIGH/CRITICAL SAST, image, or IaC findings and no SCA advisories were reported.")
+          print("No HIGH SAST issues, Python dependency advisories, or HIGH/CRITICAL Node/image/IaC findings.")
           PY
 
       - name: Upload raw scan reports
@@ -157,8 +159,6 @@ jobs:
 
       - name: Commit raw JSON reports on branch pushes
         if: always() && github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
