@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2519f-1abd-79ce-a4b7-17959660e66d",
-  "CreatedAt": "2026-12-07T17:48:31.2936448Z",
-  "ArtifactID": "sha256:0968b61c5df1c09b591808ec02c9540b86e3f58165b1161af8eb417241b75792",
+  "ReportID": "01a251a3-7380-7980-a386-6999d9ed4355",
+  "CreatedAt": "2026-12-07T17:53:16.160625106Z",
+  "ArtifactID": "sha256:ea168b0931ebd207a200f6b10174d8d20966be4ca45c00100b6f0e30e5fd57e3",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "4276c8f1ae18054dd199e02231f925b4364feea4",
-    "CommitMsg": "Set explicit release namespace on the workload",
+    "Commit": "3eabcf47d560aa355b8e4c8a8398defe86d25f1e",
+    "CommitMsg": "Document verified Alpine image and notification service security",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
@@ -71,11 +71,11 @@
                 },
                 {
                   "Number": 39,
-                  "Content": "          image: \"ghcr.io/REPLACE_WITH_OWNER/vulntracker-api:1.0.0\"",
+                  "Content": "          image: \"docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-api:1.0.0\"",
                   "IsCause": true,
                   "Annotation": "",
                   "Truncated": false,
-                  "Highlighted": "          \u001b[38;5;33mimage\u001b[0m: \u001b[38;5;37m\"ghcr.io/REPLACE_WITH_OWNER/vulntracker-api:1.0.0\"",
+                  "Highlighted": "          \u001b[38;5;33mimage\u001b[0m: \u001b[38;5;37m\"docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-api:1.0.0\"",
                   "FirstCause": false,
                   "LastCause": false
                 },
