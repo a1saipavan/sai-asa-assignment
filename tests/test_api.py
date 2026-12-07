@@ -5,11 +5,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 
 from database import Base, get_db  # noqa: E402
+import models  # noqa: E402
 from main import app  # noqa: E402
+from sharing import hash_share_token  # noqa: E402
 
 TEST_DB_URL = "sqlite:///./test_vulntracker.db"
 engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
@@ -148,3 +151,159 @@ def test_delete_scan():
 
     resp = client.delete(f"/scans/{scan_id}", headers=auth_headers(token))
     assert resp.status_code == 204
+
+
+
+# ---------------------------------------------------------------------------
+# Shared report link tests
+# ---------------------------------------------------------------------------
+
+def create_test_scan(token):
+    response = client.post("/scans", json={
+        "title": "Shared SQL injection finding",
+        "description": "A test scan that may be shared externally",
+        "severity": "high",
+        "cve_id": "CVE-2025-1234",
+        "affected_component": "POST /login",
+        "remediation_notes": "Use parameterized queries",
+    }, headers=auth_headers(token))
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_create_share_requires_bearer_authentication():
+    response = client.post("/scans/1/share", json={})
+    assert response.status_code in (401, 403)
+
+
+def test_shared_link_is_public_and_expires_after_24_hours():
+    token = register_and_login()
+    scan_id = create_test_scan(token)
+
+    create_response = client.post(
+        f"/scans/{scan_id}/share",
+        json={},
+        headers=auth_headers(token),
+    )
+    assert create_response.status_code == 200
+    share_url = create_response.json()["share_url"]
+    assert share_url.startswith("http://localhost:8000/share/")
+    raw_token = share_url.rsplit("/", 1)[-1]
+
+    db = TestingSessionLocal()
+    try:
+        share = db.query(models.ScanShare).filter(
+            models.ScanShare.token_hash == hash_share_token(raw_token)
+        ).one()
+        assert share.token_hash != raw_token
+        remaining = share.expires_at - datetime.utcnow()
+        assert timedelta(hours=23, minutes=59) <= remaining <= timedelta(hours=24)
+    finally:
+        db.close()
+
+    public_response = client.get(f"/share/{raw_token}")
+    assert public_response.status_code == 200
+    assert public_response.json()["id"] == scan_id
+    assert public_response.json()["title"] == "Shared SQL injection finding"
+    assert "owner_id" not in public_response.json()
+    assert public_response.headers["cache-control"] == "no-store"
+
+
+def test_password_protected_share_requires_correct_password():
+    token = register_and_login()
+    scan_id = create_test_scan(token)
+
+    create_response = client.post(
+        f"/scans/{scan_id}/share",
+        json={"password": "external-auditor-password"},
+        headers=auth_headers(token),
+    )
+    assert create_response.status_code == 200
+    raw_token = create_response.json()["share_url"].rsplit("/", 1)[-1]
+
+    assert client.get(f"/share/{raw_token}").status_code == 401
+    assert client.get(
+        f"/share/{raw_token}?password=incorrect-password"
+    ).status_code == 403
+
+    valid_response = client.get(
+        f"/share/{raw_token}",
+        params={"password": "external-auditor-password"},
+    )
+    assert valid_response.status_code == 200
+    assert valid_response.json()["id"] == scan_id
+
+
+def test_share_password_must_be_between_8_and_128_characters():
+    token = register_and_login()
+    scan_id = create_test_scan(token)
+    response = client.post(
+        f"/scans/{scan_id}/share",
+        json={"password": "short"},
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 422
+
+
+def test_user_cannot_share_another_users_scan():
+    owner_token = register_and_login()
+    scan_id = create_test_scan(owner_token)
+    other_user_token = register_and_login(
+        username="bob",
+        email="bob@example.com",
+        password="password123",
+    )
+
+    response = client.post(
+        f"/scans/{scan_id}/share",
+        json={},
+        headers=auth_headers(other_user_token),
+    )
+    assert response.status_code == 404
+
+
+def test_expired_share_link_is_rejected():
+    token = register_and_login()
+    scan_id = create_test_scan(token)
+    create_response = client.post(
+        f"/scans/{scan_id}/share",
+        json={},
+        headers=auth_headers(token),
+    )
+    raw_token = create_response.json()["share_url"].rsplit("/", 1)[-1]
+
+    db = TestingSessionLocal()
+    try:
+        share = db.query(models.ScanShare).filter(
+            models.ScanShare.token_hash == hash_share_token(raw_token)
+        ).one()
+        share.expires_at = datetime.utcnow() - timedelta(seconds=1)
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get(f"/share/{raw_token}")
+    assert response.status_code == 404
+
+
+def test_unknown_share_token_is_rejected():
+    response = client.get("/share/this-is-not-a-valid-share-token")
+    assert response.status_code == 404
+
+
+def test_deleting_scan_revokes_existing_share_links():
+    token = register_and_login()
+    scan_id = create_test_scan(token)
+    create_response = client.post(
+        f"/scans/{scan_id}/share",
+        json={},
+        headers=auth_headers(token),
+    )
+    raw_token = create_response.json()["share_url"].rsplit("/", 1)[-1]
+
+    delete_response = client.delete(
+        f"/scans/{scan_id}",
+        headers=auth_headers(token),
+    )
+    assert delete_response.status_code == 204
+    assert client.get(f"/share/{raw_token}").status_code == 404
