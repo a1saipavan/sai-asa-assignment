@@ -48,6 +48,9 @@ persistence:
 networkPolicy:
   enabled: true
   ingressNamespace: ingress-nginx
+  ingressPodSelector:
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/component: controller
 
 resources:
   requests:
