@@ -85,8 +85,12 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
+          {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "vulntracker.fullname" . }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
         - name: tmp
           emptyDir:
             medium: Memory
