@@ -48,7 +48,7 @@ jobs:
         continue-on-error: true
         working-directory: notify
         run: |
-          npm ci
+          npm install --ignore-scripts
           npm audit --json > ../reports/sca.npm-audit.json
 
       - name: Build API container
@@ -162,7 +162,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/*.json
+          git add reports/*.json notify/package-lock.json
           if git diff --cached --quiet; then
             echo "Scan reports are unchanged."
           else
