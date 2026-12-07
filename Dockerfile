@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Exact Python patch and Debian release are pinned; rebuild regularly for OS security updates.
-FROM python:3.11.18-slim-bookworm
+FROM python:3.11.18-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
