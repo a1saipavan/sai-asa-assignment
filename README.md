@@ -17,6 +17,25 @@ Both services are working but imperfect internal prototypes. Neither has gone th
 
 ---
 
+## Configuration and local development secrets
+
+The API requires a `SECRET_KEY` environment variable containing at least 32 characters. No signing key or database credentials are embedded in the source. For local development:
+
+```bash
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export DATABASE_URL="sqlite:///./vulntracker.db"
+export SHARE_BASE_URL="http://localhost:8000"
+```
+
+In PowerShell:
+
+```powershell
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:DATABASE_URL = "sqlite:///./vulntracker.db"
+```
+
+Set `ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins when cross-origin access is needed. An empty value disables cross-origin browser access. Production secrets must be sourced from the configured secret manager and rotated independently of this repository.
+
 ## Getting Started
 
 **Create your own repository for this assignment.** Do not fork — your solution must be in a fresh repo. You may use the starter code as a base, but your work must be in your own repo.
