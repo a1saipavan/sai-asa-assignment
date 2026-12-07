@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -128,14 +128,16 @@ class ScanOut(BaseModel):
 # ---------------------------------------------------------------------------
 
 def _fire_notify(event: str, payload: dict) -> None:
+    if not NOTIFY_SERVICE_URL:
+        return
     try:
         httpx.post(
             f"{NOTIFY_SERVICE_URL}/notify",
             json={"event": event, "payload": payload},
             timeout=5.0,
         )
-    except Exception as exc:
-        logger.warning("Notification service unreachable: %s", exc)
+    except Exception:
+        logger.warning("Notification service unreachable")
 
 
 # ---------------------------------------------------------------------------
