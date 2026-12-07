@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# Pin the Python patch release and Debian suite; rebuild on a regular patch cadence.
-FROM python:3.11.18-slim-trixie
+# Pin the Python patch release and Alpine suite; rebuild on a regular patch cadence.
+FROM python:3.11.18-alpine3.24
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -10,17 +10,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Apply current Debian security updates, install only Python runtime packages,
-# then remove installer tooling so pip/setuptools/wheel are not shipped.
+# Apply Alpine security updates, install runtime dependencies only, then
+# remove package-install tooling from the final application filesystem.
 COPY requirements-runtime.txt /tmp/requirements-runtime.txt
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/* \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates \
     && python -m pip install --no-cache-dir --requirement /tmp/requirements-runtime.txt \
     && python -m pip uninstall -y pip setuptools wheel \
     && rm -f /tmp/requirements-runtime.txt \
-    && groupadd --gid 10001 vulntracker \
-    && useradd --uid 10001 --gid 10001 --create-home --no-log-init --shell /usr/sbin/nologin vulntracker \
+    && addgroup -S -g 10001 vulntracker \
+    && adduser -S -D -H -u 10001 -G vulntracker -s /sbin/nologin vulntracker \
     && mkdir -p /data \
     && chown -R 10001:10001 /app /data
 
