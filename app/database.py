@@ -23,7 +23,7 @@ def search_scans_by_query(db, query: str, owner_id: int) -> list:
     """Search one owner's scans with bound parameters (no SQL interpolation)."""
     sql = text(
         "SELECT id, title, description, severity, status, cve_id, "
-        "affected_component, owner_id, created_at FROM scan_results "
+        "affected_component, created_at FROM scan_results "
         "WHERE owner_id = :owner_id AND ("
         "title LIKE :pattern OR description LIKE :pattern OR cve_id LIKE :pattern)"
     )
