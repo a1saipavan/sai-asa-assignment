@@ -250,7 +250,7 @@ def get_scan(
 @app.post("/scans/{scan_id}/share")
 def create_scan_share(
     scan_id: int,
-    payload: ShareCreate,
+    payload: Optional[ShareCreate] = None,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
@@ -268,7 +268,11 @@ def create_scan_share(
         token_hash=hash_share_token(raw_token),
         scan_id=scan.id,
         owner_id=current_user.id,
-        password_hash=hash_share_password(payload.password) if payload.password is not None else None,
+        password_hash=(
+            hash_share_password(payload.password)
+            if payload is not None and payload.password is not None
+            else None
+        ),
         expires_at=datetime.utcnow() + timedelta(hours=24),
     )
     db.add(share)
