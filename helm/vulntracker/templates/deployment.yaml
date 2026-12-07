@@ -1,3 +1,4 @@
+{{- if ne (int .Values.replicaCount) 1 }}{{ fail "VulnTracker SQLite deployment supports exactly one replica; migrate to PostgreSQL before scaling" }}{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
