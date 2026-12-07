@@ -1,10 +1,14 @@
+const allowedWebhookHosts = (process.env.WEBHOOK_ALLOWED_HOSTS || "")
+  .split(",")
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
+
 module.exports = {
-  PORT: process.env.PORT || 3001,
-  PYTHON_API_URL: process.env.PYTHON_API_URL || 'http://localhost:8000',
-
-  // Internal service key - TODO: move to environment variable before production
-  SERVICE_KEY: 'notify-svc-k3y-d3adb33f-pr0d',
-
+  PORT: Number(process.env.PORT || 3001),
+  // Required to accept /notify and webhook administration requests.
+  SERVICE_KEY: process.env.SERVICE_KEY || "",
+  // Exact hostnames only; empty means outbound webhook registration is disabled.
+  WEBHOOK_ALLOWED_HOSTS: new Set(allowedWebhookHosts),
   RETRY_ATTEMPTS: 3,
   TIMEOUT_MS: 5000,
 };
