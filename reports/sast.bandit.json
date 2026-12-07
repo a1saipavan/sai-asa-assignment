@@ -1,11 +1,6 @@
 {
-  "errors": [
-    {
-      "filename": "app/main.py",
-      "reason": "syntax error while parsing AST from file"
-    }
-  ],
-  "generated_at": "2026-12-07T17:18:50Z",
+  "errors": [],
+  "generated_at": "2026-12-07T17:24:38Z",
   "metrics": {
     "_totals": {
       "CONFIDENCE.HIGH": 0,
@@ -16,9 +11,9 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 460,
+      "loc": 459,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "app/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -68,14 +63,22 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 24,
+      "loc": 23,
       "nosec": 0,
       "skipped_tests": 0
     },
     "app/main.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
       "loc": 291,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "app/models.py": {
       "CONFIDENCE.HIGH": 0,
