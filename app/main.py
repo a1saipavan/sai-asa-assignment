@@ -1,18 +1,19 @@
 import logging
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 import models
 from auth import create_access_token, get_current_user, get_password_hash, verify_password
-from config import NOTIFY_SERVICE_URL
+from config import NOTIFY_SERVICE_URL, SHARE_BASE_URL
 from database import engine, get_db, search_scans_by_query
+from sharing import generate_share_token, hash_share_password, hash_share_token, verify_share_password
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -89,6 +90,28 @@ class ScanCreate(BaseModel):
 class ScanUpdate(BaseModel):
     status: Optional[str] = None
     remediation_notes: Optional[str] = None
+
+
+class ShareCreate(BaseModel):
+    # Reject empty and weak values rather than silently creating an unprotected link.
+    password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+
+
+class SharedScanOut(BaseModel):
+    """Scan fields intended for an external stakeholder; omits internal owner_id."""
+    id: int
+    title: str
+    description: Optional[str]
+    severity: str
+    status: str
+    cve_id: Optional[str]
+    affected_component: str
+    remediation_notes: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
 
 
 class ScanOut(BaseModel):
@@ -224,6 +247,73 @@ def get_scan(
     return scan
 
 
+@app.post("/scans/{scan_id}/share")
+def create_scan_share(
+    scan_id: int,
+    payload: ShareCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Create a 24-hour public link for a scan owned by the authenticated user."""
+    scan = db.query(models.ScanResult).filter(
+        models.ScanResult.id == scan_id,
+        models.ScanResult.owner_id == current_user.id,
+    ).first()
+    # Same response for missing and non-owned scans avoids disclosing other IDs.
+    if not scan:
+        raise HTTPException(status_code=404, detail="Scan not found")
+
+    raw_token = generate_share_token()
+    share = models.ScanShare(
+        token_hash=hash_share_token(raw_token),
+        scan_id=scan.id,
+        owner_id=current_user.id,
+        password_hash=hash_share_password(payload.password) if payload.password is not None else None,
+        expires_at=datetime.utcnow() + timedelta(hours=24),
+    )
+    db.add(share)
+    db.commit()
+
+    # Use a configured origin rather than reflecting a potentially spoofed Host header.
+    return {"share_url": f"{SHARE_BASE_URL}/share/{raw_token}"}
+
+
+@app.get("/share/{token}", response_model=SharedScanOut)
+def get_shared_scan(
+    token: str,
+    response: Response,
+    password: Optional[str] = Query(default=None, max_length=128),
+    db: Session = Depends(get_db),
+):
+    """Public retrieval through a valid, unexpired share token."""
+    if len(token) > 200:
+        raise HTTPException(status_code=404, detail="Share link not found")
+
+    share = db.query(models.ScanShare).filter(
+        models.ScanShare.token_hash == hash_share_token(token)
+    ).first()
+    if not share or share.expires_at <= datetime.utcnow():
+        raise HTTPException(status_code=404, detail="Share link not found or expired")
+
+    if share.password_hash is not None:
+        if password is None:
+            raise HTTPException(status_code=401, detail="Password required for this share link")
+        if not verify_share_password(password, share.password_hash):
+            raise HTTPException(status_code=403, detail="Incorrect share password")
+
+    scan = db.query(models.ScanResult).filter(
+        models.ScanResult.id == share.scan_id
+    ).first()
+    if not scan:
+        raise HTTPException(status_code=404, detail="Shared scan not found")
+
+    # Vulnerability findings may be sensitive: do not retain public responses in caches.
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return scan
+
+
 @app.patch("/scans/{scan_id}", response_model=ScanOut)
 def update_scan(
     scan_id: int,
@@ -268,6 +358,10 @@ def delete_scan(
     ).first()
     if not scan:
         raise HTTPException(status_code=404, detail="Scan not found")
+    # Revoke outstanding links when the underlying scan is deleted.
+    db.query(models.ScanShare).filter(
+        models.ScanShare.scan_id == scan.id
+    ).delete(synchronize_session=False)
     db.delete(scan)
     db.commit()
 
