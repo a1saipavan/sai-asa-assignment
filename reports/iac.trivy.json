@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a251a3-7380-7980-a386-6999d9ed4355",
-  "CreatedAt": "2026-12-07T17:53:16.160625106Z",
-  "ArtifactID": "sha256:ea168b0931ebd207a200f6b10174d8d20966be4ca45c00100b6f0e30e5fd57e3",
+  "ReportID": "01a251a4-9847-7b4e-8592-173bf20b2a57",
+  "CreatedAt": "2026-12-07T17:54:31.111743411Z",
+  "ArtifactID": "sha256:5fd581853a866c08705693cd1defde5fcab7f61538bfd8a63ca61583ec2eb93a",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "3eabcf47d560aa355b8e4c8a8398defe86d25f1e",
-    "CommitMsg": "Document verified Alpine image and notification service security",
+    "Commit": "19d8075bc0496569721bb3f403b2351e4c7b5e80",
+    "CommitMsg": "Clarify trusted registry image requirement",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
