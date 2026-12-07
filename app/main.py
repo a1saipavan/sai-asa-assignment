@@ -144,6 +144,8 @@ def _fire_notify(event: str, payload: dict) -> None:
 
 @app.post("/auth/register", response_model=UserOut, status_code=201)
 def register(payload: UserRegister, db: Session = Depends(get_db)):
+    if len(payload.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=400, detail="Password must not exceed 72 UTF-8 bytes")
     if db.query(models.User).filter(models.User.username == payload.username).first():
         raise HTTPException(status_code=400, detail="Username already registered")
     if db.query(models.User).filter(models.User.email == payload.email).first():
@@ -161,6 +163,8 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
 
 @app.post("/auth/login")
 def login(payload: UserLogin, db: Session = Depends(get_db)):
+    if len(payload.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=400, detail="Password must not exceed 72 UTF-8 bytes")
     logger.info("Login attempt — username: %s", payload.username)
     user = db.query(models.User).filter(models.User.username == payload.username).first()
     if not user or not verify_password(payload.password, user.hashed_password):
@@ -176,8 +180,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
 @app.get("/scans", response_model=List[ScanOut])
 def list_scans(
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
@@ -214,12 +218,10 @@ def create_scan(
 
 @app.get("/scans/search")
 def search_scans(
-    q: str,
+    q: str = Query(..., min_length=2, max_length=100),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    if not q or len(q) < 2:
-        raise HTTPException(status_code=400, detail="Search query must be at least 2 characters")
     results = search_scans_by_query(db, q, current_user.id)
     return {"results": results, "count": len(results)}
 
@@ -282,7 +284,7 @@ def get_shared_scan(
     db: Session = Depends(get_db),
 ):
     """Public retrieval through a valid, unexpired share token."""
-    if len(token) > 200:
+    if len(token) > 200 or len(token) < 20:
         raise HTTPException(status_code=404, detail="Share link not found")
 
     share = db.query(models.ScanShare).filter(
