@@ -128,7 +128,7 @@ docker run --rm --name vulntracker-api \
   vulntracker-api:local
 ```
 
-The image uses the pinned Python 3.11 slim Bookworm base, production-only requirements, UID/GID 10001, a read-only root filesystem at runtime, a health check, dropped Linux capabilities, and disabled Uvicorn access logging. The SQLite database is stored under `/data`; back up the named volume. The image does not contain signing keys, passwords, or local databases.
+The image uses the pinned Python 3.11 Alpine 3.24 base, production-only requirements, UID/GID 10001, a read-only root filesystem at runtime, a health check, dropped Linux capabilities, and disabled Uvicorn access logging. The SQLite database is stored under `/data`; back up the named volume. The image does not contain signing keys, passwords, or local databases.
 
 For deployments beyond local development, use the Helm chart under `helm/vulntracker` and source the signing key from Azure Key Vault using AKS Workload Identity and External Secrets Operator. See [Helm deployment instructions](helm/vulntracker/README.md). Never put secret values in Helm values, Git, Docker build arguments, or ConfigMaps.
 
@@ -137,15 +137,31 @@ For deployments beyond local development, use the Helm chart under `helm/vulntra
 The `.github/workflows/security.yml` workflow runs:
 - **Bandit 1.9.4** for Python SAST
 - **pip-audit 2.10.1** for dependency/SCA advisories
+- **npm audit** for Node.js notification-service dependencies
 - **Trivy 0.77.0** for container image vulnerabilities/secrets and Helm/IaC misconfiguration
 
-The workflow writes raw JSON to `reports/`, uploads a 90-day artifact, and commits report updates on branch pushes. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
+The workflow writes raw JSON to `reports/`, uploads a 90-day artifact, and commits report updates on branch pushes. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), HIGH/CRITICAL npm advisories, and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
+
+### Notification service security configuration
+
+The notification API requires a random `SERVICE_KEY` of at least 32 characters on `X-Service-Key` for webhook management and event-dispatch routes. The Python API sends the matching `NOTIFY_API_KEY` when `NOTIFY_SERVICE_URL` is configured. Webhook registration is disabled unless the hostname is explicitly listed in `WEBHOOK_ALLOWED_HOSTS`; only HTTPS, non-IP hostnames on the exact allowlist are accepted. Axios redirects are disabled and delivery errors do not expose request details.
+
+Local configuration example (use the same generated key in both services):
+
+```bash
+export SERVICE_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export WEBHOOK_ALLOWED_HOSTS="hooks.example.com"
+export NOTIFY_SERVICE_URL="http://localhost:3001"
+export NOTIFY_API_KEY="$SERVICE_KEY"
+```
+
+Start the Node service with `npm ci` and `npm start` from `notify/`; start the API with the same `NOTIFY_SERVICE_URL` and `NOTIFY_API_KEY` environment. In production, use a secret manager for both values and a narrow egress/network policy. Webhook destinations must be intentionally approved.
 
 **Notification Service (`notify/`)**
 
 ```bash
 cd notify
-npm install
+npm ci
 npm start
 ```
 
