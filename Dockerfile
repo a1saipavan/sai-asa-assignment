@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Exact Python patch and Debian release are pinned; rebuild regularly for OS security updates.
+# Pin the Python patch release and Debian suite; rebuild on a regular patch cadence.
 FROM python:3.11.18-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -10,9 +10,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install only the production runtime dependencies.
+# Apply current Debian security updates, install only Python runtime packages,
+# then remove installer tooling so pip/setuptools/wheel are not shipped.
 COPY requirements-runtime.txt /tmp/requirements-runtime.txt
-RUN python -m pip install --no-cache-dir --requirement /tmp/requirements-runtime.txt \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir --requirement /tmp/requirements-runtime.txt \
+    && python -m pip uninstall -y pip setuptools wheel \
     && rm -f /tmp/requirements-runtime.txt \
     && groupadd --gid 10001 vulntracker \
     && useradd --uid 10001 --gid 10001 --create-home --no-log-init --shell /usr/sbin/nologin vulntracker \
