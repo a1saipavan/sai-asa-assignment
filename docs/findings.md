@@ -34,9 +34,9 @@ Populate this section from the committed JSON reports after each completed scan.
 
 | Tool | Scan type | Report | Result |
 |---|---|---|---|
-| Bandit 1.9.4 | SAST | `reports/sast.bandit.json` | Pending/record latest workflow result |
-| pip-audit 2.10.1 | SCA | `reports/sca.pip-audit.json` | Pending/record latest workflow result |
-| Trivy 0.77.0 | Container | `reports/container.trivy.json` | Pending/record latest workflow result |
-| Trivy 0.77.0 | IaC | `reports/iac.trivy.json` | Pending/record latest workflow result |
+| Bandit 1.9.4 | SAST | `reports/sast.bandit.json` | Initial run: one LOW-confidence/LOW-severity B105 false positive on the literal OAuth token type `bearer`; explicitly annotated as a protocol label, not a credential |
+| pip-audit 2.10.1 | SCA | `reports/sca.pip-audit.json` | Initial run: no known advisories in pinned Python requirements (report listed 28 dependencies, all with empty vulnerability arrays) |
+| Trivy 0.77.0 | Container | `reports/container.trivy.json` | Initial Bookworm image scan: 2 CRITICAL, 86 HIGH, 164 MEDIUM and 130 LOW records across OS/Python packages (duplicates across dependent packages). Rebased to Trixie, upgraded Debian packages at build, and removed installer tooling; rescan required |
+| Trivy 0.77.0 | IaC | `reports/iac.trivy.json` | Initial run did not produce a report: Trivy 0.77.0 `config` rejects the global `--scanners` flag; corrected invocation and rescan required |
 
 The scan workflow fails its security gate for HIGH Bandit issues, any Python dependency advisory (conservative because pip-audit's JSON does not define a stable severity field), and HIGH/CRITICAL container or IaC findings. Reports upload even when a scanner or gate fails.
