@@ -2,25 +2,25 @@
 
 ## Overall security posture
 
-VulnTracker began as an internal prototype with weaknesses that could expose customer vulnerability records and credentials. The review has reduced the most direct application risks: users are now restricted to their own scan records, search uses safe parameter binding, login passwords are no longer written to logs, token verification rejects unsigned tokens, and application secrets are no longer kept in the current source configuration. Scan sharing is time-limited and can be password protected. The deployment package is designed to run without root privileges and to retrieve its signing key from a managed secrets service.
+VulnTracker started as an internal prototype with weaknesses that could expose vulnerability records, credentials and internal services. The review has reduced the most direct application risks: user access is scoped to each owner's scans, search uses bound SQL parameters, passwords are no longer written to logs, JWT verification rejects unsigned tokens, and secrets are no longer embedded in the current source configuration. Shared links use high-entropy random tokens, expire after 24 hours, support optional password protection, and avoid storing raw tokens or passwords. The notification service now authenticates internal management/dispatch calls and restricts registered webhook destinations.
 
-This work improves the code baseline, but it does not by itself make the service production-ready. The remaining risk depends on secret rotation, gateway configuration, infrastructure enforcement and the results of the latest security scans.
+The latest automated checks on December 7, 2026, passed the CI and security gates. Bandit, pip-audit, npm audit and the Trivy container scan reported no findings/advisories. Trivy IaC reported one MEDIUM trusted-registry warning because the Helm image repository is still a placeholder. This is a stronger code baseline, but it is not yet a production approval: historical credentials must be rotated and deployment-specific controls still need live-cluster validation.
 
 ## Three most important residual risks
 
-1. **Previously committed credentials.** Old values may still exist in the repository's commit history. They must be rotated and checked in all environments. A source-code cleanup alone cannot invalidate them.
-2. **Password handling in share URLs.** The API specification requires passwords in query parameters. URLs can be retained by proxies and monitoring tools, so HTTPS and query-string redaction are required until a POST-based password exchange is introduced.
-3. **Availability and abuse protection.** The initial deployment uses one SQLite replica and does not have distributed rate limiting. A storage issue could interrupt service, and a public password-protected share could be targeted with repeated guesses. Production should use managed PostgreSQL, backups, rate limits and monitoring.
+1. **Previously committed credentials.** Old secrets may still exist in Git history and in deployed systems. They must be rotated and verified in every environment. Removing them from the current files does not revoke them.
+2. **Public sharing and webhook abuse.** Passwords are currently supplied as URL query parameters by assignment contract, which may expose them to URL logging. The public share endpoint also needs distributed rate limiting. Webhook host allowlisting reduces SSRF risk but needs DNS/IP validation to protect against DNS rebinding.
+3. **Availability and deployment readiness.** The chart uses one SQLite replica; webhook registrations are in memory; the registry value is a placeholder; and AKS NetworkPolicy/Key Vault integration has not been tested in a live cluster. A production service needs managed PostgreSQL, durable webhook storage, verified secret sync, approved registry pinning, backups and network tests.
 
 ## Recommended next steps
 
-- Rotate all historical signing keys and service/database credentials, then verify no deployed system still uses the old values.
-- Run the four automated security scans on the final commit. Review each reported issue in context and do not ship unresolved high-risk findings.
-- Deploy first into a non-production AKS namespace. Verify Azure Key Vault synchronization, TLS, ingress log redaction and NetworkPolicy enforcement.
-- Migrate SQLite to managed PostgreSQL before horizontal scaling; configure encrypted backups and recovery drills.
-- Add rate limits, security audit events, alerting and operational dashboards for authentication and shared-link access.
-- Replace the query-parameter password contract with a POST exchange in a future API version.
+- Rotate the former JWT, database and notification keys. Check historical commits, downstream copies and logs before production exposure.
+- Replace the Helm image placeholder with an approved registry and immutable digest; rerun IaC and image scans.
+- Deploy first into non-production AKS. Verify the ExternalSecret, TLS, ingress query-string redaction and NetworkPolicy enforcement.
+- Add webhook DNS/IP validation and persistent webhook storage; add rate limits for password-protected shares.
+- Migrate SQLite to managed PostgreSQL before scaling; configure encrypted backups and recovery drills.
+- Continue SAST, SCA, container and IaC scanning on every change, and triage new findings in context.
 
 ## Decision
 
-**Suitable for controlled non-production validation after scan review and secret rotation. Not yet approved for unrestricted production exposure.**
+**Suitable for controlled non-production validation after historical secret rotation. Not approved for unrestricted production exposure until the registry warning and operational controls above are resolved.**
