@@ -29,7 +29,7 @@ The chart creates a namespaced SecretStore and ExternalSecret. The operator sync
 
 Copy the chart values to a private deployment file and replace all placeholders:
 
-- `image.repository` and `image.tag` with the pushed immutable container reference
+- `image.repository` and `image.tag` with the pushed immutable container reference (default uses the Docker Hub registry; replace the username with your actual registry namespace)
 - Azure identity client ID and tenant ID
 - Key Vault URL and key name
 - `shareBaseUrl` with the public HTTPS origin
