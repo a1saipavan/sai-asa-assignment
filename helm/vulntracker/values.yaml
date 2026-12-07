@@ -1,0 +1,62 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/REPLACE_WITH_OWNER/vulntracker-api
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+azureWorkloadIdentity:
+  clientId: "REPLACE_WITH_USER_ASSIGNED_MANAGED_IDENTITY_CLIENT_ID"
+  tenantId: "REPLACE_WITH_ENTRA_TENANT_ID"
+
+externalSecrets:
+  enabled: true
+  vaultUrl: "https://REPLACE_WITH_KEY_VAULT_NAME.vault.azure.net"
+  secretName: "vulntracker-app-secrets"
+  remoteSecretKey: "vulntracker-secret-key"
+  refreshInterval: "1h"
+
+shareBaseUrl: "https://vulntracker.example.com"
+allowedOrigins: []
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  host: vulntracker.example.com
+  tlsSecretName: vulntracker-tls
+  path: /
+
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 2Gi
+  storageClassName: ""
+
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
