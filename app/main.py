@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 import models
 from auth import create_access_token, get_current_user, get_password_hash, verify_password
-from config import ALLOWED_ORIGINS, NOTIFY_SERVICE_URL, SHARE_BASE_URL
+from config import ALLOWED_ORIGINS, NOTIFY_API_KEY, NOTIFY_SERVICE_URL, SHARE_BASE_URL
 from database import engine, get_db, search_scans_by_query
 from sharing import generate_share_token, hash_share_password, hash_share_token, verify_share_password
 
@@ -128,12 +128,13 @@ class ScanOut(BaseModel):
 # ---------------------------------------------------------------------------
 
 def _fire_notify(event: str, payload: dict) -> None:
-    if not NOTIFY_SERVICE_URL:
+    if not NOTIFY_SERVICE_URL or len(NOTIFY_API_KEY) < 32:
         return
     try:
         httpx.post(
             f"{NOTIFY_SERVICE_URL}/notify",
             json={"event": event, "payload": payload},
+            headers={"X-Service-Key": NOTIFY_API_KEY},
             timeout=5.0,
         )
     except Exception:
