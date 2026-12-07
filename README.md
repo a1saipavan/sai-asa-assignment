@@ -58,6 +58,34 @@ Run the Python test suite from the **repo root**:
 pytest tests/ -v
 ```
 
+### Shared Report Links
+
+The API provides password-optional links to individual scan results:
+
+- `POST /scans/{scan_id}/share` requires the scan owner's Bearer token. The JSON body may be omitted; alternatively send `{"password":"at-least-8-characters"}` to protect the link.
+- `GET /share/{token}` is public. For a protected link, provide the password using the `password` query parameter.
+- Links expire 24 hours after creation. Unknown or expired links return `404`. A protected link with no password returns `401`; an incorrect password returns `403`.
+- Tokens are generated from 256 bits of cryptographically secure randomness. Only a SHA-256 token digest is stored. Optional passwords are stored as salted PBKDF2-HMAC-SHA256 hashes (600,000 iterations), not plaintext.
+- Deleting a scan revokes its share links. Public responses omit the internal `owner_id` and use `Cache-Control: no-store`.
+
+For this prototype, generated links use `http://localhost:8000`. Set the `SHARE_BASE_URL` environment variable to the externally reachable HTTPS origin before deployment (for example, `https://vulntracker.example.com`). The application intentionally does not reflect the incoming Host header, which may be attacker-controlled.
+
+Example:
+
+```bash
+# Create a password-protected link (use your real access token and scan ID)
+curl -X POST http://localhost:8000/scans/123/share \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"password":"auditor-password-123"}'
+
+# Retrieve the report; curl safely URL-encodes the password
+curl --get "http://localhost:8000/share/<token>" \
+  --data-urlencode "password=auditor-password-123"
+```
+
+The specified public endpoint accepts the password in a query parameter. Use HTTPS outside local development and configure application/proxy access logs not to record query strings for this endpoint.
+
 **Notification Service (`notify/`)**
 
 ```bash
