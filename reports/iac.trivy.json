@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25196-6b7f-7816-94e4-f05a5bd322e5",
-  "CreatedAt": "2026-12-07T17:39:02.14353243Z",
-  "ArtifactID": "sha256:be5a629e366c4598f810f2080d7ddd2da1c3bf50494411ff6a672281d8802269",
+  "ReportID": "01a2519c-0762-7afe-8377-0e8d6126ad76",
+  "CreatedAt": "2026-12-07T17:45:09.730723587Z",
+  "ArtifactID": "sha256:75dc8a479e94a626d2d875136ced21c88d0fa2b6f5e9609d485f80d8489b979d",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "c19169ffb138d461eb8a2759039c74851b5525ef",
-    "CommitMsg": "Prevent unsafe multi-replica SQLite chart deployments",
+    "Commit": "2971788f17e10b102c6d3988852046c04886177c",
+    "CommitMsg": "Move notification credentials and webhook host allowlist to environment",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
