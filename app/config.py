@@ -1,21 +1,15 @@
 import os
 
-DATABASE_URL = "sqlite:///./vulntracker.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./vulntracker.db")
 
-SECRET_KEY = "v3ry-s3cr3t-jwt-k3y-do-not-share"
+# No development or production signing key is shipped with the source tree.
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("SECRET_KEY must be set to a random value of at least 32 characters")
+
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
-# Prototype share links use localhost by default. Set SHARE_BASE_URL to the
-# externally reachable HTTPS origin in an actual deployment. Do not derive
-# public links from the untrusted Host header.
+# Use a configured origin, never an untrusted request Host header.
 SHARE_BASE_URL = os.getenv("SHARE_BASE_URL", "http://localhost:8000").rstrip("/")
-
-# Database credentials (migrate to env vars before production deployment)
-DB_USER = "vulntracker_app"
-DB_PASSWORD = "Tr@cker2024!"
-
-# Internal service API key
-ADMIN_API_KEY = "sk-vt-prod-8f3a2b1c9d4e5f6a7b8c9d0e1f2a3b4c"
-
-NOTIFY_SERVICE_URL = "http://localhost:3001"
+NOTIFY_SERVICE_URL = os.getenv("NOTIFY_SERVICE_URL", "http://localhost:3001").rstrip("/")
