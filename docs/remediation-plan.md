@@ -1,38 +1,56 @@
 # Remediation plan and residual risk
 
-## Completed code remediations
+## Completed high/critical remediations
 
 | Priority | Finding | Action taken | Verification |
 |---|---|---|---|
-| Critical | JWT accepted an unsigned `none` algorithm | JWT decoder now accepts only the configured HS256 algorithm and requires `sub` and `exp` | Python API regression suite |
-| Critical | Hardcoded JWT key and service/database credentials in source | Removed them from the application config; signing key is mandatory from environment/secret manager | Application import fails closed without a 32+ character key; Bandit/Trivy secret reports |
-| High | SQL injection in scan search | Replaced string interpolation with SQLAlchemy bound parameters | Search test includes SQL metacharacters |
-| High | Cross-user scan IDOR and search exposure | Enforced owner_id in scan retrieval and search queries | API ownership tests |
-| High | Login passwords written to logs | Removed password values from all login log statements | Manual code review and test logs |
-| High | Verbose exception details returned to clients | Return generic HTTP 500 response; retain server-side diagnostic logging without request query strings | API error response review |
-| High | Arbitrary credentialed CORS reflection | Use explicit comma-separated `ALLOWED_ORIGINS`; empty by default | Middleware config review |
-| High | Optional notifications always made an outbound request | Notifications are disabled unless `NOTIFY_SERVICE_URL` is explicitly set | Unit and source review |
-| High | Shared links stored raw in DB | Store only a SHA-256 token digest; use 256-bit random token | Share model and tests |
-| High | Share password stored unsafely | Salted PBKDF2-HMAC-SHA256, constant-time comparison, 8–128 character validation | Share password tests |
-| High | Public response could reveal internal owner ID or be cached | Dedicated response model, `no-store`, `noindex`; links revoked when scan deleted | Public share tests |
-| Medium | Unbounded list/search inputs | Pagination and search have bounds | API validation |
+| Critical | JWT accepted unsigned none algorithm | Restrict decoder to HS256 and require sub and exp | Python API CI tests passed |
+| Critical | Hardcoded JWT/database/internal service secrets | Remove from current source; require environment key and provide Key Vault External Secrets integration for AKS | Fail-closed config; Bandit and Trivy reports clean. Historical rotation remains outstanding |
+| High | SQL injection in search | SQLAlchemy bound parameters; no interpolated SQL | Regression test with SQL metacharacters |
+| High | Cross-user scan IDOR/search exposure | Filter all scan read/search paths by authenticated owner | Cross-user and search-scope tests |
+| High | Passwords written to logs | Remove secret values from login log statements | Source review and Python tests |
+| High | Verbose error responses | Generic 500 response, no stack or exception details in HTTP body | API review and CI |
+| High | Arbitrary credentialed CORS reflection | Exact origin allowlist, empty by default | Middleware configuration review |
+| High | Unauthenticated notification endpoints | Require environment-driven service key using constant-time comparison | Node tests for unauthenticated requests |
+| Critical | Hardcoded notification key | Replace source literal with SERVICE_KEY and NOTIFY_API_KEY environment configuration | Source review; clean current image |
+| High | Webhook SSRF and redirect abuse | HTTPS-only exact host allowlist, no IP literal, disable Axios redirects and bound request/response sizes | Node regression tests for HTTP, loopback and unapproved hosts |
+| High | Raw share token/password persistence | Random 256-bit token; store only SHA-256 digest; PBKDF2-HMAC-SHA256 salted password hash | Public-link, password, expiry and storage tests |
+| High | Share data leakage/caching | Dedicated public schema excludes owner_id, no-store/noindex headers, delete revokes links | Shared-link regression tests |
+| Medium | Unbounded list/search input | Bound pagination and search length | API validation tests |
 
-## Residual risks requiring deployment/operations work
+## Verification results
 
-1. **Secrets committed in historical Git commits (Critical until verified).** Removing values from the current working tree does not erase old commits. Rotate any historical JWT signing keys, DB passwords and API keys immediately; verify downstream copies and logs; then decide whether to rewrite Git history with all collaborators coordinated. A history rewrite is intentionally not performed automatically because it changes commit identities and can disrupt other clones.
-2. **URL query password (Medium).** The assignment contract requires a password query parameter. HTTPS is mandatory outside localhost. The container disables Uvicorn access logging; the ingress, gateway, APM, CDN and browser telemetry still must be configured to omit query strings. Effort: gateway log policy and an integration test. Longer-term fix: accept a POST password exchange and issue a short-lived session token.
-3. **No distributed rate limiting (Medium).** PBKDF2 is computationally expensive by design. Add gateway/WAF request limits per source and token, plus a distributed Redis-backed limiter for password failures. Effort: one ingress policy plus application integration and load tests.
-4. **SQLite / single-replica availability (Medium).** The chart is intentionally limited to one replica and uses Recreate strategy with a PVC. Move to managed PostgreSQL, automated backups, restore tests and HA before adding replicas or production workloads.
-5. **JWT/session revocation (Medium).** Stateless access tokens remain valid until their 30-minute expiry if a user is disabled after token issuance. Add token versioning or a revocation store if immediate invalidation is required.
-6. **Notification egress is disabled by default (Low/Medium functionality trade-off).** If the notification service is needed, set its internal URL and add a narrow egress policy for only its namespace/pod selector and port. Do not open general internet egress.
-7. **Kubernetes NetworkPolicy enforcement varies (Medium).** Confirm the AKS CNI and policy engine enforce NetworkPolicy; validate allowed ingress and DNS with an actual cluster test. If not supported, use an enforcing CNI or Azure network controls.
+Latest complete GitHub Actions run on December 7, 2026, commit 19d8075bc0496569721bb3f403b2351e4c7b5e80:
+
+- Python API tests: passed
+- Notification service tests: passed
+- Bandit SAST: 0 findings
+- pip-audit: 0 known Python dependency advisories across 29 dependencies
+- npm audit: 0 Node dependency advisories
+- Trivy container: 0 vulnerabilities and 0 secrets in the tested image
+- Trivy IaC: 1 MEDIUM trusted-registry configuration warning; no HIGH/CRITICAL IaC finding
+- Security workflow gate: passed
+
+Raw JSON is committed under reports/ and uploaded as a 90-day Actions artifact.
+
+## Residual risks and remaining actions
+
+1. **Historical secrets in Git history (Critical until rotated).** Removing hardcoded values from current files does not invalidate previous commits or deployments. Rotate the former JWT signing secret, database password, notification API key and any copied credentials; review logs and downstream copies. Consider a coordinated Git history rewrite only after rotation and team coordination. Do not reuse the historical values.
+2. **Medium IaC trusted-registry warning.** The Helm image value is deliberately a placeholder because no production registry namespace was supplied. Before deployment, replace it with the organisation-approved registry, publish the built image, and pin the immutable digest. Rerun Trivy config/image scans against the resolved deployment values.
+3. **Password query parameter (Medium).** The assignment contract requires GET /share/{token}?password=.... Use HTTPS, disable query-string logging at ingress, proxy, APM and CDN, and avoid copying full URLs into tickets. Longer term, implement a POST password exchange that issues a short-lived access session.
+4. **No distributed share-password throttling (Medium).** Add per-source/per-token rate limiting at ingress and a distributed application limiter. Test lockout/abuse behavior before public use.
+5. **Webhook DNS rebinding risk (Medium).** Exact hostname allowlisting, HTTPS and disabled redirects reduce SSRF exposure, but an allowlisted hostname whose DNS answers change to a private address could still be abused. For production, resolve and validate all A/AAAA answers against private, loopback, link-local and metadata ranges at registration and dispatch, pin the validated destination or use a controlled outbound proxy, and revalidate DNS changes.
+6. **SQLite single-replica availability (Medium).** Helm enforces one replica with a ReadWriteOnce PVC and Recreate strategy. Before scale-out or HA, migrate to managed PostgreSQL, configure backups, and run restore drills.
+7. **Notification persistence (Medium).** The Node service keeps webhook registrations in memory, so they are lost on restart and are not shared across replicas. Add a durable store and transactional delivery/outbox model before production.
+8. **NetworkPolicy enforcement (Medium).** Verify the selected AKS CNI/network-policy engine enforces Kubernetes NetworkPolicy in the actual cluster. Test ingress controller access and DNS egress; the chart intentionally disables arbitrary egress and notifications by default.
+9. **Stateless JWT revocation (Medium).** A token issued before a user's account is disabled remains valid until its 30-minute expiry. Add token-version checks or a revocation store if immediate invalidation is required.
 
 ## Acceptance criteria before production
 
-- Confirm all old hardcoded values are rotated and absent from deployed secrets.
-- Latest SAST, SCA, image and IaC reports contain no untriaged HIGH/CRITICAL findings.
-- The Azure Key Vault ExternalSecret reports Ready=True; no secret value appears in pod specs, ConfigMaps, Helm release values or logs.
-- HTTPS ingress and query-string redaction are verified from captured gateway logs.
-- NetworkPolicy tests prove only the ingress controller can reach the API and only cluster DNS is permitted outbound.
-- Restore a database backup in a separate environment and verify scan/share data integrity.
-- Add rate limiting, audit events, metrics and alerting before exposing the public share endpoint.
+- Rotate all historical credentials and verify old values are no longer accepted.
+- Replace Helm registry placeholder with an approved immutable image reference; rerun Trivy.
+- Deploy into a non-production AKS namespace and verify Key Vault ExternalSecret is Ready.
+- Verify HTTPS, gateway query redaction, and ingress/network-policy behavior from logs and connectivity tests.
+- Add webhook DNS/IP validation, durable webhook storage, and distributed rate limiting.
+- Migrate to managed PostgreSQL, enable backup retention and demonstrate restore.
+- Keep SAST, SCA, container and IaC scans in CI; triage all new HIGH/CRITICAL findings before release.
