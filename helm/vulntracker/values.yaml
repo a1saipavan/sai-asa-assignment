@@ -33,7 +33,16 @@ shareBaseUrl: "https://vulntracker.example.com"
 allowedOrigins: []
 
 notification:
-  serviceUrl: "" # Optional internal notification service URL
+  enabled: false
+  serviceUrl: "" # API uses this URL when the optional notification service is enabled
+  image:
+    repository: docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-notify
+    tag: "1.0.0"
+    digest: ""
+    pullPolicy: IfNotPresent
+  webhookAllowedHosts: []
+  webhookEgressCidrs: []
+  databaseEgressCidr: ""
 
 service:
   type: ClusterIP
