@@ -42,7 +42,11 @@ spec:
           {{- if .Values.image.digest }}
           image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
           {{- else }}
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- end }}
           {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
@@ -69,7 +73,16 @@ spec:
             - name: ALLOWED_ORIGINS
               value: {{ join "," .Values.allowedOrigins | quote }}
             - name: NOTIFY_SERVICE_URL
+              value: {{ .Values.notification.serviceUrl | quote }}
+            - name: NOTIFY_API_KEY
+              {{- if .Values.externalSecrets.notificationApiKeyRemoteKey }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: NOTIFY_API_KEY
+              {{- else }}
               value: ""
+              {{- end }}
           startupProbe:
             httpGet:
               path: /health
