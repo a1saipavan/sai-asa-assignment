@@ -111,6 +111,24 @@ jobs:
             --output reports/iac.trivy.json \
             .
 
+      - name: Remove Git author details from IaC report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report_path = Path("reports/iac.trivy.json")
+          if not report_path.exists():
+              print("IaC report was not generated; the security gate will report it.")
+          else:
+              report = json.loads(report_path.read_text())
+              metadata = report.get("Metadata")
+              if isinstance(metadata, dict):
+                  metadata.pop("Author", None)
+                  metadata.pop("Committer", None)
+              report_path.write_text(json.dumps(report, indent=2) + "\\n")
+          PY
+
       - name: Gate high-risk findings
         run: |
           python - <<'PY'
