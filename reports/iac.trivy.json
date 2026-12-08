@@ -12,9 +12,7 @@
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
     "Commit": "77c7376eacbd8c5d59d8b1455ff98975af0604ce",
-    "CommitMsg": "Check notification database health and make DNS checks testable",
-    "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
-    "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
+    "CommitMsg": "Check notification database health and make DNS checks testable"
   },
   "Results": [
     {
