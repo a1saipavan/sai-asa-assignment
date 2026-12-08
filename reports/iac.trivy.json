@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2533f-eb9e-7312-b142-c44e54379d14",
-  "CreatedAt": "2026-12-08T01:23:47.742203653Z",
-  "ArtifactID": "sha256:b91fa71bd0824477855d187e6203fdd681c617c0d3d70ee1e3fa35e28412041a",
+  "ReportID": "01a25343-62b1-739c-ae13-f0742a4581da",
+  "CreatedAt": "2026-12-08T01:27:34.833238629Z",
+  "ArtifactID": "sha256:a1521b74078eb54e48fe5c2f93fa58bd1883fcc95c1d6b5a94a633e392618d1f",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "dc111b9209e2e98fbb0d94dd1bf28185ea98e29c",
-    "CommitMsg": "Read notification database URL from environment",
+    "Commit": "e535a9c120ac062b8a5938772e53c6ba0306437b",
+    "CommitMsg": "Refresh the notification lockfile in CI before it is committed",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
