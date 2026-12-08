@@ -20,7 +20,7 @@
 
 ## Verification results
 
-Latest complete GitHub Actions run on December 8, 2026, current PR head commit `ed3649c5b4eeea92138f3e062622d7b8ded385a5` ([CI and security workflow](https://github.com/a1saipavan/sai-asa-assignment/actions/runs/47956038372)):
+Latest complete GitHub Actions pull-request validation on December 8, 2026, for source commit `9bdb222efc9a5348069ed7f1805f2075db20027e` ([CI](https://github.com/a1saipavan/sai-asa-assignment/actions/runs/47957065080), [security scans](https://github.com/a1saipavan/sai-asa-assignment/actions/runs/47957064999)); raw reports were persisted in follow-on commit `30aa9b74a03c6dadf7fd1b104d08e8545523050e`:
 
 - Python API tests: passed
 - Notification service tests: passed using `npm ci` from the committed lockfile
