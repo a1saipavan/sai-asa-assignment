@@ -40,9 +40,17 @@ notification:
     tag: "1.0.0"
     digest: ""
     pullPolicy: IfNotPresent
+  replicaCount: 1
   webhookAllowedHosts: []
   webhookEgressCidrs: []
   databaseEgressCidr: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
 
 service:
   type: ClusterIP
