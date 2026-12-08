@@ -2,7 +2,8 @@ replicaCount: 1
 
 image:
   repository: docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-api
-  tag: "1.0.0"
+  tag: "1.0.0" # Used only when digest is empty
+  digest: "" # Prefer an immutable sha256 digest for deployments
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
