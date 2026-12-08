@@ -1,11 +1,13 @@
 const axios = require('axios');
 
-async function dispatch(webhook, payload) {
+async function dispatch(webhook, payload, httpsAgent) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       await axios.post(webhook.url, payload, {
         timeout: 5000,
         maxRedirects: 0,
+        proxy: false,
+        httpsAgent,
         maxBodyLength: 256 * 1024,
         maxContentLength: 256 * 1024,
         headers: {
