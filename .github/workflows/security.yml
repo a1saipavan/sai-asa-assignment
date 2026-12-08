@@ -126,7 +126,7 @@ jobs:
               if isinstance(metadata, dict):
                   metadata.pop("Author", None)
                   metadata.pop("Committer", None)
-              report_path.write_text(json.dumps(report, indent=2) + "\\n")
+              report_path.write_text(json.dumps(report, indent=2) + "\n")
           PY
 
       - name: Gate high-risk findings
