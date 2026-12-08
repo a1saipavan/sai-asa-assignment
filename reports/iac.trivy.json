@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25336-b9e9-719c-82de-6b06493ff6ca",
-  "CreatedAt": "2026-12-08T01:13:45.193108073Z",
-  "ArtifactID": "sha256:ad181619b8c133df79f55d1af12d8d91d8e6d0bc4c32630abce2908d184bcbd3",
+  "ReportID": "01a2533a-2229-7d36-862a-29de25f1ab2c",
+  "CreatedAt": "2026-12-08T01:17:28.489868497Z",
+  "ArtifactID": "sha256:a2dcebecbd6dbc28a7de9e55cf42b7cc296b6b560b37adc9000ba45feccab339",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "f853d5ebb705cb5e7ddd01e18bdf181bdccdbc47",
-    "CommitMsg": "Support PostgreSQL deployment and immutable image digest",
+    "Commit": "b066ab43d7f3cf86eb33d5d3d34c893e660b8106",
+    "CommitMsg": "Add optional notification service deployment settings",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
