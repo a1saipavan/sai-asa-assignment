@@ -11,7 +11,7 @@ on:
       - "reports/**"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   security:
@@ -20,8 +20,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -48,7 +46,7 @@ jobs:
         continue-on-error: true
         working-directory: notify
         run: |
-          npm install --ignore-scripts
+          npm ci --ignore-scripts
           npm audit --json > ../reports/sca.npm-audit.json
 
       - name: Build API container
@@ -190,16 +188,3 @@ jobs:
           path: reports/*.json
           if-no-files-found: error
           retention-days: 90
-
-      - name: Commit raw JSON reports on branch pushes
-        if: always() && github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/*.json notify/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Scan reports are unchanged."
-          else
-            git commit -m "chore: update security scan reports [skip ci]"
-            git push
-          fi
