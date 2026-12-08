@@ -12,7 +12,8 @@ fullnameOverride: ""
 
 serviceAccount:
   create: true
-  name: ""
+  applicationName: ""
+  keyVaultName: ""
 
 azureWorkloadIdentity:
   clientId: "REPLACE_WITH_USER_ASSIGNED_MANAGED_IDENTITY_CLIENT_ID"
