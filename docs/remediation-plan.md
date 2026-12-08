@@ -20,10 +20,12 @@
 
 ## Verification results
 
-Latest complete GitHub Actions run on December 7, 2026, commit 19d8075bc0496569721bb3f403b2351e4c7b5e80:
+Latest complete GitHub Actions run on December 8, 2026, current PR head commit `ed3649c5b4eeea92138f3e062622d7b8ded385a5` ([CI and security workflow](https://github.com/a1saipavan/sai-asa-assignment/actions/runs/47956038372)):
 
 - Python API tests: passed
-- Notification service tests: passed
+- Notification service tests: passed using `npm ci` from the committed lockfile
+- Docker image smoke test: passed (`/health` returned OK and Docker health status became `healthy`)
+- Helm chart lint and template render: passed with Helm 4.3.3
 - Bandit SAST: 0 findings
 - pip-audit: 0 known Python dependency advisories across 29 dependencies
 - npm audit: 0 Node dependency advisories
@@ -31,7 +33,7 @@ Latest complete GitHub Actions run on December 7, 2026, commit 19d8075bc04965697
 - Trivy IaC: 1 MEDIUM trusted-registry configuration warning; no HIGH/CRITICAL IaC finding
 - Security workflow gate: passed
 
-Raw JSON is committed under reports/ and uploaded as a 90-day Actions artifact.
+Raw JSON is committed under `reports/` and uploaded as a 90-day Actions artifact. The current-head scan artifact is attached to the linked workflow run.
 
 ## Residual risks and remaining actions
 
