@@ -1,0 +1,96 @@
+{{- if .Values.notification.enabled }}
+{{- if or (not .Values.externalSecrets.enabled) (not .Values.externalSecrets.notificationApiKeyRemoteKey) (not .Values.externalSecrets.notificationDatabaseUrlRemoteKey) }}
+{{- fail "Notification service requires External Secrets and Key Vault entries for notificationApiKeyRemoteKey and notificationDatabaseUrlRemoteKey" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vulntracker.fullname" . }}-notify
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: vulntracker-notify
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.notification.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vulntracker-notify
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vulntracker-notify
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ default (include "vulntracker.fullname" .) .Values.serviceAccount.applicationName }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: notify
+          {{- if .Values.notification.image.digest }}
+          image: "{{ .Values.notification.image.repository }}@{{ .Values.notification.image.digest }}"
+          {{- else }}
+          image: "{{ .Values.notification.image.repository }}:{{ .Values.notification.image.tag }}"
+          {{- end }}
+          imagePullPolicy: {{ .Values.notification.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3001
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "3001"
+            - name: NODE_ENV
+              value: production
+            - name: SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: SERVICE_KEY
+            - name: NOTIFY_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: NOTIFY_DATABASE_URL
+            - name: WEBHOOK_ALLOWED_HOSTS
+              value: {{ join "," .Values.notification.webhookAllowedHosts | quote }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.notification.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi
+{{- end }}
