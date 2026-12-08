@@ -1,4 +1,4 @@
-{{- if ne (int .Values.replicaCount) 1 }}{{ fail "VulnTracker SQLite deployment supports exactly one replica; migrate to PostgreSQL before scaling" }}{{- end }}
+{{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) (ne (int .Values.replicaCount) 1) }}{{ fail "SQLite supports exactly one replica; set externalSecrets.databaseUrlRemoteKey and configure PostgreSQL before scaling" }}{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9,7 +9,14 @@ metadata:
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
+    {{- if .Values.externalSecrets.databaseUrlRemoteKey }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+    {{- else }}
     type: Recreate
+    {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ include "vulntracker.name" . }}
@@ -32,7 +39,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
@@ -45,7 +56,14 @@ spec:
                   name: {{ .Values.externalSecrets.secretName | quote }}
                   key: SECRET_KEY
             - name: DATABASE_URL
+              {{- if .Values.externalSecrets.databaseUrlRemoteKey }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: DATABASE_URL
+              {{- else }}
               value: "sqlite:////data/vulntracker.db"
+              {{- end }}
             - name: SHARE_BASE_URL
               value: {{ .Values.shareBaseUrl | quote }}
             - name: ALLOWED_ORIGINS
@@ -78,18 +96,18 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
+            {{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) .Values.persistence.enabled }}
             - name: data
               mountPath: /data
+            {{- end }}
             - name: tmp
               mountPath: /tmp
       volumes:
+        {{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) .Values.persistence.enabled }}
         - name: data
-          {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "vulntracker.fullname" . }}-data
-          {{- else }}
-          emptyDir: {}
-          {{- end }}
+        {{- end }}
         - name: tmp
           emptyDir:
             medium: Memory
