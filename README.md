@@ -140,7 +140,7 @@ The `.github/workflows/security.yml` workflow runs:
 - **npm audit** for Node.js notification-service dependencies
 - **Trivy 0.77.0** for container image vulnerabilities/secrets and Helm/IaC misconfiguration
 
-The workflow writes raw JSON to `reports/`, uploads a 90-day artifact, and commits report updates on branch pushes. The CI workflow also runs `helm lint` and renders the chart with Helm 4.3.3. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), HIGH/CRITICAL npm advisories, and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
+The workflow writes raw JSON to `reports/` and uploads a 90-day artifact. It uses read-only repository permissions and does not push commits. The JSON files currently in `reports/` are the reviewed snapshots included with this submission; download a newer artifact and commit selected updates through a normal pull request when needed. The CI workflow also runs `helm lint` and renders the chart with Helm 4.3.3. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), HIGH/CRITICAL npm advisories, and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
 
 ### Notification service security configuration
 
