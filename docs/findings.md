@@ -9,7 +9,7 @@ The assessment covers the FastAPI API, the shared-link feature, the Node.js noti
 - Node SCA: npm audit — reports/sca.npm-audit.json
 - Container and IaC: Trivy 0.77.0 — reports/container.trivy.json and reports/iac.trivy.json
 
-The latest verified Security Scans pull-request run on December 8, 2026, scanned source commit `11179880feafb2b97b06e4b3e855192b882f0dea` ([security run](https://github.com/a1saipavan/sai-asa-assignment/actions/runs/47957690561)); the raw reports from that run were committed in follow-on report commit `30aa9b74a03c6dadf7fd1b104d08e8545523050e`. The workflow archives JSON reports for 90 days and commits updated report files on branch pushes. The report files in reports/ are the raw tool outputs; the findings below interpret them in the context of this application.
+The workflow archives JSON reports for 90 days and commits updated report files on branch pushes. The report files in reports/ are the raw tool outputs; the findings below interpret them in the context of this application.
 
 ## Prioritised manual-review findings and remediations
 
@@ -41,7 +41,7 @@ The latest verified Security Scans pull-request run on December 8, 2026, scanned
 | Trivy 0.77.0 | Container | reports/container.trivy.json | 0 OS/library vulnerabilities and 0 detected secrets in the Alpine 3.24.4 image |
 | Trivy 0.77.0 | IaC | reports/iac.trivy.json | 1 MEDIUM: KSV-0125, trusted-registry check for the Helm image reference; no HIGH/CRITICAL misconfigurations |
 
-The security workflow gate passed for source commit `9bdb222efc9a5348069ed7f1805f2075db20027e`; a later commit only persisted the resulting raw JSON reports. The CI workflow separately passed the Python API suite, Node notification suite using `npm ci`, and Helm 4.3.3 lint/template validation. It also ran a container smoke test that checked `/health` and Docker's `healthy` status. The security gate blocks HIGH SAST issues, any Python dependency advisory, HIGH/CRITICAL Node advisories, and HIGH/CRITICAL container or IaC issues. The remaining MEDIUM trusted-registry finding is documented and must be resolved by replacing the placeholder with the approved production registry and digest. A passing gate does not waive that deployment prerequisite.
+The security workflow gate passed for source commit a later commit only persisted the resulting raw JSON reports. The CI workflow separately passed the Python API suite, Node notification suite using `npm ci`, and Helm 4.3.3 lint/template validation. It also ran a container smoke test that checked `/health` and Docker's `healthy` status. The security gate blocks HIGH SAST issues, any Python dependency advisory, HIGH/CRITICAL Node advisories, and HIGH/CRITICAL container or IaC issues. The remaining MEDIUM trusted-registry finding is documented and must be resolved by replacing the placeholder with the approved production registry and digest. A passing gate does not waive that deployment prerequisite.
 
 ## Important interpretation
 
