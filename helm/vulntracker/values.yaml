@@ -25,10 +25,14 @@ externalSecrets:
   secretName: "vulntracker-app-secrets"
   remoteSecretKey: "vulntracker-secret-key"
   databaseUrlRemoteKey: "" # Set to a Key Vault secret name to use managed PostgreSQL
+  notificationApiKeyRemoteKey: "" # Optional Key Vault key for NOTIFY_API_KEY
   refreshInterval: "1h"
 
 shareBaseUrl: "https://vulntracker.example.com"
 allowedOrigins: []
+
+notification:
+  serviceUrl: "" # Optional internal notification service URL
 
 service:
   type: ClusterIP
@@ -51,6 +55,10 @@ persistence:
 networkPolicy:
   enabled: true
   databaseEgressCidr: "" # Set to the managed PostgreSQL private endpoint IP/CIDR when using PostgreSQL
+  notificationNamespace: "" # Set only when enabling the internal notification service
+  notificationPodSelector:
+    app.kubernetes.io/name: vulntracker-notify
+  notificationPort: 3001
   ingressNamespace: ingress-nginx
   ingressPodSelector:
     app.kubernetes.io/name: ingress-nginx
