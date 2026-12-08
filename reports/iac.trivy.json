@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2532e-8ec9-7c64-8668-7ea45774a432",
-  "CreatedAt": "2026-12-08T01:04:49.865814552Z",
-  "ArtifactID": "sha256:03579f920b24202fb6ab412d24cce10cb081d80a32b2b444aa1b4e7c64f1e127",
+  "ReportID": "01a25332-2f0f-7e9d-a920-5b9c4ee8a17f",
+  "CreatedAt": "2026-12-08T01:08:47.503960878Z",
+  "ArtifactID": "sha256:97a48f051f3f6c16d14c2177fe2a6fe4c0f22fbec570c8b79e32d89ddf59de24",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "4c78fa6a893643925a2219e951cf22068687c387",
-    "CommitMsg": "Add immutable container image digest option",
+    "Commit": "ce0988e7176ac50b5c1f0f4b1553b81260e874c0",
+    "CommitMsg": "Add the notification service configuration placeholders",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
@@ -55,12 +55,12 @@
           "CauseMetadata": {
             "Provider": "Kubernetes",
             "Service": "general",
-            "StartLine": 38,
-            "EndLine": 93,
+            "StartLine": 37,
+            "EndLine": 92,
             "Code": {
               "Lines": [
                 {
-                  "Number": 38,
+                  "Number": 37,
                   "Content": "        - name: api",
                   "IsCause": true,
                   "Annotation": "",
@@ -70,7 +70,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 39,
+                  "Number": 38,
                   "Content": "          image: \"docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-api:1.0.0\"",
                   "IsCause": true,
                   "Annotation": "",
@@ -80,7 +80,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 40,
+                  "Number": 39,
                   "Content": "          imagePullPolicy: IfNotPresent",
                   "IsCause": true,
                   "Annotation": "",
@@ -90,7 +90,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 41,
+                  "Number": 40,
                   "Content": "          ports:",
                   "IsCause": true,
                   "Annotation": "",
@@ -100,7 +100,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 42,
+                  "Number": 41,
                   "Content": "            - name: http",
                   "IsCause": true,
                   "Annotation": "",
@@ -110,7 +110,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 43,
+                  "Number": 42,
                   "Content": "              containerPort: 8000",
                   "IsCause": true,
                   "Annotation": "",
@@ -120,7 +120,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 44,
+                  "Number": 43,
                   "Content": "              protocol: TCP",
                   "IsCause": true,
                   "Annotation": "",
@@ -130,7 +130,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 45,
+                  "Number": 44,
                   "Content": "          env:",
                   "IsCause": true,
                   "Annotation": "",
@@ -140,7 +140,7 @@
                   "LastCause": false
                 },
                 {
-                  "Number": 46,
+                  "Number": 45,
                   "Content": "            - name: SECRET_KEY",
                   "IsCause": true,
                   "Annotation": "",
@@ -150,7 +150,7 @@
                   "LastCause": true
                 },
                 {
-                  "Number": 47,
+                  "Number": 46,
                   "Content": "",
                   "IsCause": false,
                   "Annotation": "",
