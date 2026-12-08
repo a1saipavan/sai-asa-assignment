@@ -26,6 +26,7 @@ externalSecrets:
   remoteSecretKey: "vulntracker-secret-key"
   databaseUrlRemoteKey: "" # Set to a Key Vault secret name to use managed PostgreSQL
   notificationApiKeyRemoteKey: "" # Optional Key Vault key for NOTIFY_API_KEY
+  notificationDatabaseUrlRemoteKey: "" # Optional Key Vault key for the notification PostgreSQL URL
   refreshInterval: "1h"
 
 shareBaseUrl: "https://vulntracker.example.com"
