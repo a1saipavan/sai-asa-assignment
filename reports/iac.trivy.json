@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2533d-3ffe-7957-9653-b717882f88d0",
-  "CreatedAt": "2026-12-08T01:20:52.734614105Z",
-  "ArtifactID": "sha256:cba6c17c272736fb4c7fcc8278907223e9c0cb89618366c8f2740ff4927c658a",
+  "ReportID": "01a2533f-eb9e-7312-b142-c44e54379d14",
+  "CreatedAt": "2026-12-08T01:23:47.742203653Z",
+  "ArtifactID": "sha256:b91fa71bd0824477855d187e6203fdd681c617c0d3d70ee1e3fa35e28412041a",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "8e71c48c7bf6e17c18c7ae949bfea39930290999",
-    "CommitMsg": "Sync notification API key from Key Vault when enabled",
+    "Commit": "dc111b9209e2e98fbb0d94dd1bf28185ea98e29c",
+    "CommitMsg": "Read notification database URL from environment",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
