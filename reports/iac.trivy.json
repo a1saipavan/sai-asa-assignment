@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25327-7365-7df9-bdd7-5a10e5592517",
-  "CreatedAt": "2026-12-08T00:57:04.101917781Z",
-  "ArtifactID": "sha256:252126d0c5facb134db627e64ce9d978cd189222858b96cfa4a67a6b54eb03c5",
+  "ReportID": "01a2532e-8ec9-7c64-8668-7ea45774a432",
+  "CreatedAt": "2026-12-08T01:04:49.865814552Z",
+  "ArtifactID": "sha256:03579f920b24202fb6ab412d24cce10cb081d80a32b2b444aa1b4e7c64f1e127",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "53a2c706c689e5328209568ee1252fbd3de0a18c",
-    "CommitMsg": "Point executive summary to latest verified validation runs",
+    "Commit": "4c78fa6a893643925a2219e951cf22068687c387",
+    "CommitMsg": "Add immutable container image digest option",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
