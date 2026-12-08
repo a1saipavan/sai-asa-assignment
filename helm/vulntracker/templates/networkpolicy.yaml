@@ -41,4 +41,24 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+    {{- if .Values.networkPolicy.databaseEgressCidr }}
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.networkPolicy.databaseEgressCidr | quote }}
+      ports:
+        - protocol: TCP
+          port: 5432
+    {{- end }}
+    {{- if and .Values.notification.serviceUrl .Values.networkPolicy.notificationNamespace }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.notificationNamespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.notificationPodSelector | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.notificationPort }}
+    {{- end }}
 {{- end }}
