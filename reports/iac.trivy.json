@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25320-b345-7977-9048-f8458375bded",
-  "CreatedAt": "2026-12-08T00:49:41.701623028Z",
-  "ArtifactID": "sha256:2177735fb6c7ed443208cd43f16530736dd7b298d835cea9eb1ecc90b5cc6ab5",
+  "ReportID": "01a25324-6ab1-7f3d-911c-ab5f30ceba48",
+  "CreatedAt": "2026-12-08T00:53:45.26600135Z",
+  "ArtifactID": "sha256:b9d9ba87c055818a58ef77514c044cd44cfadff210af83eca7c691095e85af5c",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "9bdb222efc9a5348069ed7f1805f2075db20027e",
-    "CommitMsg": "Align executive posture to current verified CI and scan results",
+    "Commit": "11179880feafb2b97b06e4b3e855192b882f0dea",
+    "CommitMsg": "Align executive summary with latest verified CI and scan results",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
