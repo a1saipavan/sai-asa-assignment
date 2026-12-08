@@ -87,6 +87,16 @@ async function findForEvent(event) {
   return result.rows.map(mapRow);
 }
 
+async function health() {
+  if (!pool) return config.NODE_ENV !== "production";
+  try {
+    await pool.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function close() {
   if (pool) {
     await pool.end();
@@ -94,4 +104,4 @@ async function close() {
   }
 }
 
-module.exports = { initialize, add, list, remove, findForEvent, close };
+module.exports = { initialize, add, list, remove, findForEvent, health, close };
