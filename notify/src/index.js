@@ -15,6 +15,7 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '256kb', strict: true }));
 
 const ALLOWED_EVENTS = new Set(['scan.created', 'scan.updated']);
+let webhookDnsLookup = dns.lookup;
 
 function requireServiceKey(req, res, next) {
   const expected = Buffer.from(config.SERVICE_KEY, 'utf8');
@@ -49,7 +50,7 @@ async function resolveAllowedWebhook(value) {
   }
 
   // Resolve every time, at registration and delivery, to reduce DNS rebinding risk.
-  const addresses = await dns.lookup(hostname, { all: true, verbatim: true });
+  const addresses = await webhookDnsLookup(hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some((entry) => !isPublicAddress(entry.address))) {
     throw new Error('Webhook hostname resolves to a non-public address');
   }
@@ -152,11 +153,10 @@ app.post('/notify', async (req, res, next) => {
 });
 
 app.get('/health', async (req, res) => {
-  try {
-    return res.json({ status: 'ok', service: 'vulntracker-notify' });
-  } catch {
-    return res.status(503).json({ status: 'unavailable' });
+  if (!(await store.health())) {
+    return res.status(503).json({ status: 'unavailable', service: 'vulntracker-notify' });
   }
+  return res.json({ status: 'ok', service: 'vulntracker-notify' });
 });
 
 app.use((error, req, res, next) => {
@@ -186,5 +186,9 @@ if (require.main === module) {
     process.exit(1);
   });
 }
+
+// A deterministic resolver hook keeps the SSRF regression tests independent of public DNS.
+app.setWebhookDnsLookupForTests = (lookup) => { webhookDnsLookup = lookup; };
+app.isPublicWebhookAddress = isPublicAddress;
 
 module.exports = app;
