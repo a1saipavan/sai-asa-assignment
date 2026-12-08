@@ -19,11 +19,8 @@ spec:
       labels:
         app.kubernetes.io/name: {{ include "vulntracker.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
-        {{- if .Values.externalSecrets.enabled }}
-        azure.workload.identity/use: "true"
-        {{- end }}
     spec:
-      serviceAccountName: {{ default (include "vulntracker.fullname" .) .Values.serviceAccount.name }}
+      serviceAccountName: {{ default (include "vulntracker.fullname" .) .Values.serviceAccount.applicationName }}
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       securityContext:
