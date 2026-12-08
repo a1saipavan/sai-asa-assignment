@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a25347-a527-72ed-b6fa-c9714692f837",
-  "CreatedAt": "2026-12-08T01:32:13.9911944Z",
-  "ArtifactID": "sha256:91ced2341e02ea4211df7599577270dc315a7394cd8ec41cd8090f4dfa0b7aff",
+  "ReportID": "01a2534a-77c7-7b2f-80a1-8d4755e501d5",
+  "CreatedAt": "2026-12-08T01:35:18.983735784Z",
+  "ArtifactID": "sha256:1debbdc29637744f084b9c56268a99aed0d8eb8f82f183c212add9593a15b313",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "b2dc73e00cc874b7f1aaf7c40988a71845e95371",
-    "CommitMsg": "Pin outbound webhook requests to their validated IP",
+    "Commit": "4021976516afc585350f4c90855327b90dd33063",
+    "CommitMsg": "Remove duplicate notification database setting",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
