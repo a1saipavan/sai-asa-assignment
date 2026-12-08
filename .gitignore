@@ -20,3 +20,6 @@ env/
 htmlcov/
 node_modules/
 .claude/
+# Local, environment-specific deployment values
+helm/vulntracker/values-production.yaml
+helm/vulntracker/values-*.local.yaml

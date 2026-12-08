@@ -1,0 +1,143 @@
+{{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) (ne (int .Values.replicaCount) 1) }}{{ fail "SQLite supports exactly one replica; set externalSecrets.databaseUrlRemoteKey and configure PostgreSQL before scaling" }}{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vulntracker.fullname" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "vulntracker.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- if .Values.externalSecrets.databaseUrlRemoteKey }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+    {{- else }}
+    type: Recreate
+    {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "vulntracker.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "vulntracker.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ default (include "vulntracker.fullname" .) .Values.serviceAccount.applicationName }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- end }}
+          {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: SECRET_KEY
+            - name: DATABASE_URL
+              {{- if .Values.externalSecrets.databaseUrlRemoteKey }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: DATABASE_URL
+              {{- else }}
+              value: "sqlite:////data/vulntracker.db"
+              {{- end }}
+            - name: SHARE_BASE_URL
+              value: {{ .Values.shareBaseUrl | quote }}
+            - name: ALLOWED_ORIGINS
+              value: {{ join "," .Values.allowedOrigins | quote }}
+            - name: NOTIFY_SERVICE_URL
+              value: {{ .Values.notification.serviceUrl | quote }}
+            - name: NOTIFY_API_KEY
+              {{- if .Values.externalSecrets.notificationApiKeyRemoteKey }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.externalSecrets.secretName | quote }}
+                  key: NOTIFY_API_KEY
+              {{- else }}
+              value: ""
+              {{- end }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            {{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) .Values.persistence.enabled }}
+            - name: data
+              mountPath: /data
+            {{- end }}
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- if and (not .Values.externalSecrets.databaseUrlRemoteKey) .Values.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "vulntracker.fullname" . }}-data
+        {{- end }}
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

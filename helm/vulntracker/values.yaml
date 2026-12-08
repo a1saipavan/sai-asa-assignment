@@ -1,0 +1,77 @@
+replicaCount: 1
+
+image:
+  repository: docker.io/REPLACE_WITH_DOCKERHUB_USERNAME/vulntracker-api
+  tag: "1.0.0" # Used only when digest is empty
+  digest: "" # Prefer an immutable sha256 digest for deployments
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  applicationName: ""
+  keyVaultName: ""
+
+azureWorkloadIdentity:
+  clientId: "REPLACE_WITH_USER_ASSIGNED_MANAGED_IDENTITY_CLIENT_ID"
+  tenantId: "REPLACE_WITH_ENTRA_TENANT_ID"
+
+externalSecrets:
+  enabled: true
+  vaultUrl: "https://REPLACE_WITH_KEY_VAULT_NAME.vault.azure.net"
+  secretName: "vulntracker-app-secrets"
+  remoteSecretKey: "vulntracker-secret-key"
+  databaseUrlRemoteKey: "" # Set to a Key Vault secret name to use managed PostgreSQL
+  notificationApiKeyRemoteKey: "" # Optional Key Vault key for NOTIFY_API_KEY
+  refreshInterval: "1h"
+
+shareBaseUrl: "https://vulntracker.example.com"
+allowedOrigins: []
+
+notification:
+  serviceUrl: "" # Optional internal notification service URL
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  host: vulntracker.example.com
+  tlsSecretName: vulntracker-tls
+  path: /
+
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 2Gi
+  storageClassName: ""
+
+networkPolicy:
+  enabled: true
+  databaseEgressCidr: "" # Set to the managed PostgreSQL private endpoint IP/CIDR when using PostgreSQL
+  notificationNamespace: "" # Set only when enabling the internal notification service
+  notificationPodSelector:
+    app.kubernetes.io/name: vulntracker-notify
+  notificationPort: 3001
+  ingressNamespace: ingress-nginx
+  ingressPodSelector:
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/component: controller
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

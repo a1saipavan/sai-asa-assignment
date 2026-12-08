@@ -17,6 +17,25 @@ Both services are working but imperfect internal prototypes. Neither has gone th
 
 ---
 
+## Configuration and local development secrets
+
+The API requires a `SECRET_KEY` environment variable containing at least 32 characters. No signing key or database credentials are embedded in the source. For local development:
+
+```bash
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export DATABASE_URL="sqlite:///./vulntracker.db"
+export SHARE_BASE_URL="http://localhost:8000"
+```
+
+In PowerShell:
+
+```powershell
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:DATABASE_URL = "sqlite:///./vulntracker.db"
+```
+
+Set `ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins when cross-origin access is needed. An empty value disables cross-origin browser access. Production secrets must be sourced from the configured secret manager and rotated independently of this repository.
+
 ## Getting Started
 
 **Create your own repository for this assignment.** Do not fork — your solution must be in a fresh repo. You may use the starter code as a base, but your work must be in your own repo.
@@ -33,7 +52,7 @@ git push -u origin main
 
 From here, work on your own repo and share its URL when you submit.
 
-**Requirements:** Python 3.11 (exactly — see CI), Node.js 20+, Docker
+**Requirements:** Python 3.11 (exactly — see CI), Node.js 20+, Docker, Helm 4.3.3 (for local chart validation)
 
 **Python API (`app/`)**
 
@@ -58,11 +77,91 @@ Run the Python test suite from the **repo root**:
 pytest tests/ -v
 ```
 
+### Shared Report Links
+
+The API provides password-optional links to individual scan results:
+
+- `POST /scans/{scan_id}/share` requires the scan owner's Bearer token. The JSON body may be omitted; alternatively send `{"password":"at-least-8-characters"}` to protect the link.
+- `GET /share/{token}` is public. For a protected link, provide the password using the `password` query parameter.
+- Links expire 24 hours after creation. Unknown or expired links return `404`. A protected link with no password returns `401`; an incorrect password returns `403`.
+- Tokens are generated from 256 bits of cryptographically secure randomness. Only a SHA-256 token digest is stored. Optional passwords are stored as salted PBKDF2-HMAC-SHA256 hashes (600,000 iterations), not plaintext.
+- Deleting a scan revokes its share links. Public responses omit the internal `owner_id` and use `Cache-Control: no-store`.
+
+For this prototype, generated links use `http://localhost:8000`. Set the `SHARE_BASE_URL` environment variable to the externally reachable HTTPS origin before deployment (for example, `https://vulntracker.example.com`). The application intentionally does not reflect the incoming Host header, which may be attacker-controlled.
+
+Example:
+
+```bash
+# Create a password-protected link (use your real access token and scan ID)
+curl -X POST http://localhost:8000/scans/123/share \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"password":"auditor-password-123"}'
+
+# Retrieve the report; curl safely URL-encodes the password
+curl --get "http://localhost:8000/share/<token>" \
+  --data-urlencode "password=auditor-password-123"
+```
+
+The specified public endpoint accepts the password in a query parameter. Use HTTPS outside local development and configure application/proxy access logs not to record query strings for this endpoint.
+
+## Container build and run
+
+Build the FastAPI image from the repository root:
+
+```bash
+docker build --pull -t vulntracker-api:local .
+```
+
+Run it with a fresh local signing key and a persistent named volume:
+
+```bash
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+docker volume create vulntracker-data
+docker run --rm --name vulntracker-api \
+  -p 8000:8000 \
+  -e SECRET_KEY="$SECRET_KEY" \
+  -e SHARE_BASE_URL="http://localhost:8000" \
+  -v vulntracker-data:/data \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  vulntracker-api:local
+```
+
+The image uses the pinned Python 3.11 Alpine 3.24 base, production-only requirements, UID/GID 10001, a read-only root filesystem at runtime, a health check, dropped Linux capabilities, and disabled Uvicorn access logging. The SQLite database is stored under `/data`; back up the named volume. The image does not contain signing keys, passwords, or local databases.
+
+For deployments beyond local development, use the Helm chart under `helm/vulntracker` and source the signing key from Azure Key Vault using AKS Workload Identity and External Secrets Operator. See [Helm deployment instructions](helm/vulntracker/README.md). Never put secret values in Helm values, Git, Docker build arguments, or ConfigMaps.
+
+## Security checks
+
+The `.github/workflows/security.yml` workflow runs:
+- **Bandit 1.9.4** for Python SAST
+- **pip-audit 2.10.1** for dependency/SCA advisories
+- **npm audit** for Node.js notification-service dependencies
+- **Trivy 0.77.0** for container image vulnerabilities/secrets and Helm/IaC misconfiguration
+
+The workflow writes raw JSON to `reports/`, uploads a 90-day artifact, and commits report updates on branch pushes. The CI workflow also runs `helm lint` and renders the chart with Helm 4.3.3. It blocks HIGH SAST, any pip-audit advisory (conservative gate because its JSON schema has no stable severity field), HIGH/CRITICAL npm advisories, and HIGH/CRITICAL image or IaC findings. See [prioritised findings](docs/findings.md), [remediation plan](docs/remediation-plan.md), and [executive summary](docs/executive-summary.md). Scan reports reflect the latest completed workflow, not a hand-authored or assumed result.
+
+### Notification service security configuration
+
+The notification API requires a random `SERVICE_KEY` of at least 32 characters on `X-Service-Key` for webhook management and event-dispatch routes. The Python API sends the matching `NOTIFY_API_KEY` when `NOTIFY_SERVICE_URL` is configured. Webhook registration is disabled unless the hostname is explicitly listed in `WEBHOOK_ALLOWED_HOSTS`; only HTTPS, non-IP hostnames on the exact allowlist are accepted. Axios redirects are disabled and delivery errors do not expose request details.
+
+Local configuration example (use the same generated key in both services):
+
+```bash
+export SERVICE_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export WEBHOOK_ALLOWED_HOSTS="hooks.example.com"
+export NOTIFY_SERVICE_URL="http://localhost:3001"
+export NOTIFY_API_KEY="$SERVICE_KEY"
+```
+
+Start the Node service with `npm ci` and `npm start` from `notify/`; start the API with the same `NOTIFY_SERVICE_URL` and `NOTIFY_API_KEY` environment. In production, use a secret manager for both values and a narrow egress/network policy. Webhook destinations must be intentionally approved.
+
 **Notification Service (`notify/`)**
 
 ```bash
 cd notify
-npm install
+npm ci
 npm start
 ```
 

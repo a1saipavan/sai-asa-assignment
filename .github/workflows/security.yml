@@ -1,0 +1,205 @@
+name: Security Scans
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "reports/**"
+  pull_request:
+    branches: ["**"]
+    paths-ignore:
+      - "reports/**"
+
+permissions:
+  contents: write
+
+jobs:
+  security:
+    name: SAST, SCA, container and IaC scans
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned scanners
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install bandit==1.9.4 pip-audit==2.10.1
+
+      - name: Prepare report directory
+        run: mkdir -p reports
+
+      - name: SAST - Bandit
+        continue-on-error: true
+        run: bandit -r app -f json -o reports/sast.bandit.json
+
+      - name: Python SCA - pip-audit
+        continue-on-error: true
+        run: pip-audit --requirement requirements.txt --format json --output reports/sca.pip-audit.json
+
+      - name: Node.js SCA - npm audit
+        continue-on-error: true
+        working-directory: notify
+        run: |
+          npm install --ignore-scripts
+          npm audit --json > ../reports/sca.npm-audit.json
+
+      - name: Build API container
+        run: docker build --pull -t vulntracker-api:ci .
+
+      - name: Run container smoke test
+        run: |
+          set -euo pipefail
+          SMOKE_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          docker volume create vulntracker-smoke-data >/dev/null
+          cleanup() {
+            docker rm -f vulntracker-api-smoke >/dev/null 2>&1 || true
+            docker volume rm vulntracker-smoke-data >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker run -d --name vulntracker-api-smoke \
+            -p 127.0.0.1:18000:8000 \
+            -e SECRET_KEY="$SMOKE_KEY" \
+            -e DATABASE_URL="sqlite:////data/vulntracker.db" \
+            -v vulntracker-smoke-data:/data \
+            vulntracker-api:ci >/dev/null
+          if ! curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --retry-max-time 40 \
+            --output /tmp/vulntracker-health.json http://127.0.0.1:18000/health; then
+            echo "Container did not serve /health"
+            docker inspect vulntracker-api-smoke || true
+            docker logs vulntracker-api-smoke || true
+            exit 1
+          fi
+          python -c 'import json; data=json.load(open("/tmp/vulntracker-health.json")); assert data.get("status") == "ok", data'
+          for attempt in $(seq 1 30); do
+            health="$(docker inspect --format='{{.State.Health.Status}}' vulntracker-api-smoke)"
+            [ "$health" = "healthy" ] && exit 0
+            sleep 1
+          done
+          echo "Container process is running but its Docker health check is not healthy"
+          docker inspect vulntracker-api-smoke || true
+          docker logs vulntracker-api-smoke || true
+          exit 1
+
+      - name: Pull Trivy scanner
+        run: docker pull aquasec/trivy:0.77.0
+
+      - name: Container image scan - Trivy
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/workspace" -w /workspace \
+            aquasec/trivy:0.77.0 image \
+            --scanners vuln,secret \
+            --format json \
+            --output reports/container.trivy.json \
+            vulntracker-api:ci
+
+      - name: Infrastructure scan - Trivy config
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v "$PWD:/workspace" -w /workspace \
+            aquasec/trivy:0.77.0 config \
+            --format json \
+            --output reports/iac.trivy.json \
+            .
+
+      - name: Gate high-risk findings
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          failures = []
+
+          def load(path):
+              p = pathlib.Path(path)
+              if not p.exists() or p.stat().st_size == 0:
+                  failures.append(f"Missing or empty report: {path}")
+                  return {}
+              try:
+                  return json.loads(p.read_text())
+              except json.JSONDecodeError:
+                  failures.append(f"Invalid JSON report: {path}")
+                  return {}
+
+          sast = load("reports/sast.bandit.json")
+          high_sast = [
+              item for item in sast.get("results", [])
+              if item.get("issue_severity") == "HIGH"
+          ]
+          if high_sast:
+              failures.append(f"Bandit reported {len(high_sast)} HIGH severity issue(s).")
+
+          for sca_path in ("reports/sca.pip-audit.json", "reports/sca.npm-audit.json"):
+              report = load(sca_path)
+              if sca_path.endswith("pip-audit.json"):
+                  count = sum(len(dep.get("vulns", [])) for dep in report.get("dependencies", []))
+                  if count:
+                      failures.append(f"pip-audit reported {count} Python dependency advisory/advisories.")
+              else:
+                  counts = report.get("metadata", {}).get("vulnerabilities", {})
+                  high_critical = counts.get("high", 0) + counts.get("critical", 0)
+                  if high_critical:
+                      failures.append(f"npm audit reported {high_critical} HIGH/CRITICAL Node.js advisory/advisories.")
+
+          container = load("reports/container.trivy.json")
+          image_high = [
+              vuln
+              for result in container.get("Results", [])
+              for vuln in (result.get("Vulnerabilities") or [])
+              if vuln.get("Severity") in {"HIGH", "CRITICAL"}
+          ]
+          if image_high:
+              failures.append(f"Trivy found {len(image_high)} HIGH/CRITICAL image vulnerability records.")
+
+          iac = load("reports/iac.trivy.json")
+          iac_high = [
+              item
+              for result in iac.get("Results", [])
+              for item in (result.get("Misconfigurations") or [])
+              if item.get("Severity") in {"HIGH", "CRITICAL"}
+          ]
+          if iac_high:
+              failures.append(f"Trivy found {len(iac_high)} HIGH/CRITICAL IaC misconfiguration(s).")
+
+          if failures:
+              print("Security scan gate failed:")
+              for failure in failures:
+                  print(f"- {failure}")
+              sys.exit(1)
+
+          print("No HIGH SAST issues, Python dependency advisories, or HIGH/CRITICAL Node/image/IaC findings.")
+          PY
+
+      - name: Upload raw scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-reports
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Commit raw JSON reports on branch pushes
+        if: always() && github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/*.json notify/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Scan reports are unchanged."
+          else
+            git commit -m "chore: update security scan reports [skip ci]"
+            git push
+          fi
