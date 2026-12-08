@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2533a-2229-7d36-862a-29de25f1ab2c",
-  "CreatedAt": "2026-12-08T01:17:28.489868497Z",
-  "ArtifactID": "sha256:a2dcebecbd6dbc28a7de9e55cf42b7cc296b6b560b37adc9000ba45feccab339",
+  "ReportID": "01a2533d-3ffe-7957-9653-b717882f88d0",
+  "CreatedAt": "2026-12-08T01:20:52.734614105Z",
+  "ArtifactID": "sha256:cba6c17c272736fb4c7fcc8278907223e9c0cb89618366c8f2740ff4927c658a",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "b066ab43d7f3cf86eb33d5d3d34c893e660b8106",
-    "CommitMsg": "Add optional notification service deployment settings",
+    "Commit": "8e71c48c7bf6e17c18c7ae949bfea39930290999",
+    "CommitMsg": "Sync notification API key from Key Vault when enabled",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
@@ -56,7 +56,7 @@
             "Provider": "Kubernetes",
             "Service": "general",
             "StartLine": 37,
-            "EndLine": 92,
+            "EndLine": 94,
             "Code": {
               "Lines": [
                 {
