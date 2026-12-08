@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2534e-9717-7686-9f67-d2abf4d71631",
-  "CreatedAt": "2026-12-08T01:39:49.143430457Z",
-  "ArtifactID": "sha256:3a66e32856b1ec14106bfc46d354828711da536e1ae5218541b35e7c37ce6068",
+  "ReportID": "01a25353-5d9e-7156-a7f0-47cff5b541a6",
+  "CreatedAt": "2026-12-08T01:45:02.110090179Z",
+  "ArtifactID": "sha256:cc1fd8d1a928ed3a6b58864b9bf9902fbfe9a45cab5e9a72e100557f40dcc41a",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "11aa9a2f901565daccffd3a268b39bfbbc2b444d",
-    "CommitMsg": "Add optional notification database secret mapping",
+    "Commit": "72e2ecdd69123098b2a1f9cc46c66a07ee4a6448",
+    "CommitMsg": "Gate notification egress on explicit notification enablement",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
