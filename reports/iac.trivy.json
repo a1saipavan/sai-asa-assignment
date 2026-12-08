@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2535c-61ca-7ad8-8e62-597956caaf15",
-  "CreatedAt": "2026-12-08T01:54:53.002712528Z",
-  "ArtifactID": "sha256:d980eefcda7399ff4968e175630f3eb2b7295deeed34912ab254f397d704a163",
+  "ReportID": "01a25360-e45b-7b2a-bee8-79312f0075c8",
+  "CreatedAt": "2026-12-08T01:59:48.571733932Z",
+  "ArtifactID": "sha256:5ce4c9c2fbd9aee5ec650b1c6cb082656f71470fcf1306f55cda6b2e283b42b2",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "ebf902e8921d8f3fe86a88286a94fa1785d087ff",
-    "CommitMsg": "Limit notification traffic to API, database and approved webhook destinations",
+    "Commit": "77c7376eacbd8c5d59d8b1455ff98975af0604ce",
+    "CommitMsg": "Check notification database health and make DNS checks testable",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
