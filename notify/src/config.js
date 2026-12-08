@@ -8,6 +8,7 @@ module.exports = {
   SERVICE_KEY: process.env.SERVICE_KEY || "",
   WEBHOOK_ALLOWED_HOSTS: new Set(allowedWebhookHosts),
   NOTIFY_DATABASE_URL: process.env.NOTIFY_DATABASE_URL || "",
+  NOTIFY_DATABASE_URL: process.env.NOTIFY_DATABASE_URL || "",
   NODE_ENV: process.env.NODE_ENV || "development",
   RETRY_ATTEMPTS: 3,
   TIMEOUT_MS: 5000,
