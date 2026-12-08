@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2534b-f644-7578-8299-52a078f415fa",
-  "CreatedAt": "2026-12-08T01:36:56.900360548Z",
-  "ArtifactID": "sha256:87e7abfc7c6deab62e2d34978e024292000d9be489fabbe9ba415a3cb19f88f6",
+  "ReportID": "01a2534e-9717-7686-9f67-d2abf4d71631",
+  "CreatedAt": "2026-12-08T01:39:49.143430457Z",
+  "ArtifactID": "sha256:3a66e32856b1ec14106bfc46d354828711da536e1ae5218541b35e7c37ce6068",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "323a476550357afb41169a5e031a85fb68dc0662",
-    "CommitMsg": "Simplify immutable image selection in Helm deployment",
+    "Commit": "11aa9a2f901565daccffd3a268b39bfbbc2b444d",
+    "CommitMsg": "Add optional notification database secret mapping",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
