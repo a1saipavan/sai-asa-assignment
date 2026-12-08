@@ -24,6 +24,7 @@ externalSecrets:
   vaultUrl: "https://REPLACE_WITH_KEY_VAULT_NAME.vault.azure.net"
   secretName: "vulntracker-app-secrets"
   remoteSecretKey: "vulntracker-secret-key"
+  databaseUrlRemoteKey: "" # Set to a Key Vault secret name to use managed PostgreSQL
   refreshInterval: "1h"
 
 shareBaseUrl: "https://vulntracker.example.com"
@@ -49,6 +50,7 @@ persistence:
 
 networkPolicy:
   enabled: true
+  databaseEgressCidr: "" # Set to the managed PostgreSQL private endpoint IP/CIDR when using PostgreSQL
   ingressNamespace: ingress-nginx
   ingressPodSelector:
     app.kubernetes.io/name: ingress-nginx
