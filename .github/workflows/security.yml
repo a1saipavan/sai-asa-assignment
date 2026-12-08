@@ -70,15 +70,22 @@ jobs:
             -e DATABASE_URL="sqlite:////data/vulntracker.db" \
             -v vulntracker-smoke-data:/data \
             vulntracker-api:ci >/dev/null
-          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:18000/health | grep -q '"status":"ok"'
+          if ! curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --retry-max-time 40 \
+            --output /tmp/vulntracker-health.json http://127.0.0.1:18000/health; then
+            echo "Container did not serve /health"
+            docker inspect vulntracker-api-smoke || true
+            docker logs vulntracker-api-smoke || true
+            exit 1
+          fi
+          python -c 'import json; data=json.load(open("/tmp/vulntracker-health.json")); assert data.get("status") == "ok", data'
           for attempt in $(seq 1 30); do
             health="$(docker inspect --format='{{.State.Health.Status}}' vulntracker-api-smoke)"
             [ "$health" = "healthy" ] && exit 0
             sleep 1
           done
-          echo "Container failed its health check"
-          docker logs vulntracker-api-smoke
+          echo "Container process is running but its Docker health check is not healthy"
+          docker inspect vulntracker-api-smoke || true
+          docker logs vulntracker-api-smoke || true
           exit 1
 
       - name: Pull Trivy scanner
