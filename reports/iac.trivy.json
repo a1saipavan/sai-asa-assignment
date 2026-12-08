@@ -3,16 +3,16 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2531e-8817-7826-8d46-9a30ade77841",
-  "CreatedAt": "2026-12-08T00:47:19.575536804Z",
-  "ArtifactID": "sha256:44c89172f550506bb00196642051015936210cf6433d0daf85ba9c9436b2f6fa",
+  "ReportID": "01a25320-b345-7977-9048-f8458375bded",
+  "CreatedAt": "2026-12-08T00:49:41.701623028Z",
+  "ArtifactID": "sha256:2177735fb6c7ed443208cd43f16530736dd7b298d835cea9eb1ecc90b5cc6ab5",
   "ArtifactName": ".",
   "ArtifactType": "repository",
   "Metadata": {
     "RepoURL": "https://github.com/a1saipavan/sai-asa-assignment",
     "Branch": "feature/shared-report-link",
-    "Commit": "58d0c69242ee0b2ce62603f9f90b370ac4e65ef1",
-    "CommitMsg": "Document Helm chart CI validation requirements",
+    "Commit": "9bdb222efc9a5348069ed7f1805f2075db20027e",
+    "CommitMsg": "Align executive posture to current verified CI and scan results",
     "Author": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e",
     "Committer": "a1saipavan \u003c76589153+a1saipavan@users.noreply.github.com\u003e"
   },
